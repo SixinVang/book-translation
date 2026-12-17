@@ -295,6 +295,203 @@ class Ctx:
             return "".join(out)
         return ""
 
+    # -- list helpers ---------------------------------------------------
+    _BLOCK_TAGS = {"div", "p", "ul", "ol", "table", "figure", "pre",
+                   "h1", "h2", "h3", "h4", "h5", "h6"}
+
+    def _is_block_child(self, c) -> bool:
+        if not isinstance(c.tag, str):
+            return False
+        if c.tag in self._BLOCK_TAGS:
+            return True
+        return c.tag == "math" and c.get("display") == "block"
+
+    def _is_equation_block(self, c) -> bool:
+        if not isinstance(c.tag, str):
+            return False
+        if c.tag == "div" and "informalEquation" in cls(c):
+            return True
+        return c.tag == "math" and c.get("display") == "block"
+
+    def _split_slots(self, side):
+        """Split a bilingual side into inline slots around block children.
+
+        Returns (slots, blocks) where len(slots) == len(blocks) + 1.
+        Each slot is a list of inline nodes and ("text", tail) tuples.
+        """
+        slots = [[]]
+        blocks = []
+        if side.text and side.text.strip():
+            slots[-1].append(("text", side.text))
+        for c in side:
+            if not isinstance(c.tag, str):
+                continue
+            if self._is_block_child(c):
+                blocks.append(c)
+                slots.append([])
+            else:
+                slots[-1].append(c)
+            if c.tail and c.tail.strip():
+                slots[-1].append(("text", c.tail))
+        return slots, blocks
+
+    def _render_inline_parts(self, parts, zh: bool) -> str:
+        prev = self.lang
+        self.lang = "zh" if zh else "en"
+        out = []
+        try:
+            for p in parts:
+                if isinstance(p, tuple) and p and p[0] == "text":
+                    out.append(esc(p[1]))
+                elif isinstance(p, str):
+                    out.append(esc(p))
+                else:
+                    out.append(self.inline_node(p))
+        finally:
+            self.lang = prev
+        return "".join(out).strip()
+
+    def _render_inline_element(self, el, zh: bool) -> str:
+        prev = self.lang
+        self.lang = "zh" if zh else "en"
+        try:
+            return self.inline(el).strip()
+        finally:
+            self.lang = prev
+
+    @staticmethod
+    def _cmp_tex(s: str) -> str:
+        s = re.sub(r"\\[A-Za-z]+\*?", "", s)
+        return re.sub(r"[\s{}]", "", s)
+
+    def _equation_latex(self, el) -> str:
+        if el.tag == "div" and "informalEquation" in cls(el):
+            return self.equation_block(el)
+        return self.block(el, zh=True)
+
+    def _pair_block(self, o_blk, t_blk):
+        """Pair one block from original(en) and translation(zh); return pieces."""
+        if self._is_equation_block(o_blk) or self._is_equation_block(t_blk):
+            src = o_blk if self._is_equation_block(o_blk) else t_blk
+            return [("raw", self._equation_latex(src))]
+        if o_blk.tag in ("ul", "ol") and t_blk.tag in ("ul", "ol"):
+            o_items = [c for c in kids(o_blk) if c.tag == "li"]
+            t_items = [c for c in kids(t_blk) if c.tag == "li"]
+            if len(o_items) == len(t_items) and o_items:
+                env = "itemize" if o_blk.tag == "ul" else "enumerate"
+                out = ["\\begin{%s}\n" % env]
+                for oi, ti in zip(o_items, t_items):
+                    out.append(self._render_item_pieces(self._pair_sides(oi, ti)))
+                out.append("\\end{%s}\n" % env)
+                return [("raw", "".join(out))]
+            zh_list = self.list_block(t_blk, zh=True)
+            en_list = self.list_block(o_blk, zh=False)
+            pieces = []
+            if zh_list.strip():
+                pieces.append(("raw", zh_list))
+            if en_list.strip():
+                pieces.append(("raw", "\\begin{enblock}%s\\end{enblock}\n" % en_list))
+            return pieces
+        if o_blk.tag == "p" and t_blk.tag == "p":
+            zh = self._render_inline_element(t_blk, True)
+            en = self._render_inline_element(o_blk, False)
+            return [("inline", zh, en)]
+        if o_blk.tag == "div" and t_blk.tag == "div":
+            return self._pair_sides(o_blk, t_blk)
+        zh = self._render_inline_element(t_blk, True)
+        en = self._render_inline_element(o_blk, False)
+        return [("inline", zh, en)]
+
+    def _pair_sides(self, o_side, t_side):
+        """Pair a bilingual original(en) / translation(zh) pair of elements.
+
+        Emits inline slots as bilingual pieces and block children once/paired,
+        preserving document order. Display equations are emitted once from the
+        original side (never duplicated inside the translation copy).
+        """
+        o_slots, o_blocks = self._split_slots(o_side)
+        t_slots, t_blocks = self._split_slots(t_side)
+        pieces = []
+        if len(o_blocks) != len(t_blocks):
+            # Fallback: keep order but do not duplicate display equations.
+            zh_tex = self._render_inline_element(t_side, True)
+            en_tex = self._render_inline_element(o_side, False)
+            return [("inline", zh_tex, en_tex)]
+        for i in range(len(o_blocks) + 1):
+            zh = self._render_inline_parts(t_slots[i], True)
+            en = self._render_inline_parts(o_slots[i], False)
+            if zh or en:
+                pieces.append(("inline", zh, en))
+            if i < len(o_blocks):
+                pieces.extend(self._pair_block(o_blocks[i], t_blocks[i]))
+        return pieces
+
+    def _render_item_pieces(self, pieces):
+        out = []
+        first = True
+        for piece in pieces:
+            kind = piece[0]
+            if kind == "inline":
+                zh, en = piece[1], piece[2]
+                if not (zh or en).strip():
+                    continue
+                if self._cmp_tex(zh) == self._cmp_tex(en) and zh:
+                    body = zh
+                    if first:
+                        out.append("\\item %s\n" % body)
+                    else:
+                        out.append("\\begin{zhblock}%s\\end{zhblock}\n" % body)
+                else:
+                    if first:
+                        out.append("\\item \\bili{%s}{%s}\n" % (zh, en))
+                    else:
+                        out.append("\\bili{%s}{%s}\n" % (zh, en))
+                first = False
+            elif kind == "mono":
+                tex = piece[1]
+                if not tex.strip():
+                    continue
+                if first:
+                    out.append("\\item %s\n" % tex)
+                else:
+                    out.append("\\par %s\\par\n" % tex)
+                first = False
+            else:  # raw
+                raw = piece[1]
+                if not raw.strip():
+                    continue
+                if first:
+                    out.append("\\item " + raw)
+                    if not raw.endswith("\n"):
+                        out.append("\n")
+                else:
+                    out.append(raw if raw.endswith("\n") else raw + "\n")
+                first = False
+        if first:
+            out.append("\\item\n")
+        return "".join(out)
+
+    def _render_mono_item(self, li, *, zh: bool) -> str:
+        slots, blocks = self._split_slots(li)
+        pieces = []
+        for i in range(len(blocks) + 1):
+            tex = self._render_inline_parts(slots[i], zh)
+            if tex:
+                pieces.append(("mono", tex, zh))
+            if i < len(blocks):
+                b = blocks[i]
+                if self._is_equation_block(b):
+                    pieces.append(("raw", self._equation_latex(b)))
+                elif b.tag in ("ul", "ol"):
+                    pieces.append(("raw", self.list_block(b, zh=zh)))
+                elif b.tag == "p":
+                    tex2 = self._render_inline_element(b, zh)
+                    if tex2:
+                        pieces.append(("mono", tex2, zh))
+                else:
+                    pieces.append(("raw", self.block(b, zh=zh)))
+        return self._render_item_pieces(pieces)
+
     def list_block(self, el, *, zh: bool) -> str:
         env = "itemize" if el.tag == "ul" else "enumerate"
         out = ["\\begin{%s}\n" % env]
@@ -307,29 +504,32 @@ class Ctx:
                 continue
             if is_orig(li) and i + 1 < len(ks) and is_trans(ks[i + 1]):
                 tli = ks[i + 1]
+                out.append(self._render_item_pieces(self._pair_sides(li, tli)))
                 i += 2
-                self.lang = "zh"
-                zh_txt = self.inline(tli).strip()
-                self.lang = "en"
-                en_txt = self.inline(li).strip()
-                self.lang = "zh"
-                out.append("\\item \\bili{%s}{%s}\n" % (zh_txt, en_txt))
-                for c in kids(tli):
-                    if c.tag in ("ul", "ol"):
-                        out.append(self.list_block(c, zh=True))
-                for c in kids(li):
-                    if c.tag in ("ul", "ol"):
-                        inner = self.list_block(c, zh=False)
-                        if inner.strip():
-                            out.append("\\begin{enblock}%s\\end{enblock}\n" % inner)
                 continue
             if is_trans(li) and i > 0 and is_orig(ks[i - 1]):
                 i += 1
                 continue
-            out.append("\\item %s\n" % self.inline(li).strip())
-            for c in kids(li):
-                if c.tag in ("ul", "ol"):
-                    out.append(self.list_block(c, zh=zh))
+            # plain <li> whose direct children are bilingual-original/translation pairs
+            child_ks = kids(li)
+            if any(is_orig(c) for c in child_ks):
+                pieces = []
+                j = 0
+                while j < len(child_ks):
+                    c = child_ks[j]
+                    if is_orig(c) and j + 1 < len(child_ks) and is_trans(child_ks[j + 1]):
+                        pieces.extend(self._pair_sides(c, child_ks[j + 1]))
+                        j += 2
+                        continue
+                    if self._is_equation_block(c):
+                        pieces.append(("raw", self._equation_latex(c)))
+                    elif c.tag in ("ul", "ol"):
+                        pieces.append(("raw", self.list_block(c, zh=zh)))
+                    j += 1
+                out.append(self._render_item_pieces(pieces))
+                i += 1
+                continue
+            out.append(self._render_mono_item(li, zh=zh))
             i += 1
         out.append("\\end{%s}\n" % env)
         return "".join(out)
