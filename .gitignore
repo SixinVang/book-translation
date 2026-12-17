@@ -1,0 +1,29 @@
+# runtime workspaces & deliverables
+/work/*/
+!/work/settings.yaml
+!/work/.gitkeep
+/outputs/*/
+!/outputs/README.md
+/inputs/*
+!/inputs/README.md
+
+# engine runtime / secrets
+engine/TranslateBooksWithLLMs/.venv/
+engine/TranslateBooksWithLLMs/.env
+engine/TranslateBooksWithLLMs/data/
+
+# python noise
+__pycache__/
+*.pyc
+.DS_Store
+
+# book artifacts that may be dropped at root
+*.epub
+*.pdf
+.analysis/
+
+# generated runtime progress
+/progress.md
+
+# Apple system fonts (PingFang SC / Kaiti SC) are not redistributable; extract locally
+/fonts/*.ttf
