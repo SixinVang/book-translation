@@ -83,7 +83,8 @@ cp -R "$BOOK_ROOT/tex" "$BOOK_ROOT/tex.baseline" 2>/dev/null || true
 替换规则：
 - `\inlimg{<height>}{<image>}`：
   - `kind == inline` → `$<tex>$`
-  - `kind == display` → `\[<tex>\]`
+  - `kind == display` 且位于 `\begin{equation}`/`\[…\]` 内 → 直接插入纯 `<tex>`（保持原生公式编号）
+  - 其余 `kind == display` → `\[<tex>\]`
   - `kind in (text, open, skip)` / `review_status in (reject, open)` → 跳过并报告
 - 可选 `--placeholders`：同时替换 `⟦<image>⟧` / `⟦display⟧<image>⟧` 占位符；
 - 默认跳过 `preamble*.tex`、`book.tex`、`sample.tex`；`--all-files` 可覆盖；

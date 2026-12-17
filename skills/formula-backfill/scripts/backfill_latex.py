@@ -102,7 +102,12 @@ def main() -> int:
                     return mo.group(0)
                 tex = (e.get("tex") or "").strip()
                 kind = (e.get("kind") or "").strip().lower()
-                if kind == "display":
+                prefix = line[:mo.start()]
+                # inside an existing native equation / display delimiters: insert raw math
+                in_eq = ("\\begin{equation" in prefix) or ("\\[" in prefix and "\\]" not in prefix.split("\\[")[-1])
+                if kind == "display" and in_eq:
+                    rep = tex
+                elif kind == "display":
                     rep = "\\[" + tex + "\\]"
                 else:
                     rep = "$" + tex + "$"

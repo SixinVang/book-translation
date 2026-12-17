@@ -121,6 +121,10 @@ Do not proceed to Phase 1.5 without an explicit "ok".
 
 The EPUB renders formulas as PNG bitmaps. They are not acceptable output.
 
+**公式编号原生**：有编号的独立公式用 `\begin{equation}\tag{N.M}\label{eq:N.M} … \end{equation}`
+（源编号通过 `\tag` 保留，编号由 LaTeX 公式环境排版在右侧），无编号公式用 `\[…\]`；
+禁止把 `(3.1)` 作为单独的中文/英文散文段落输出。
+
 **双语公式不重复（仅公式块本身）**：公式与语言无关；对于**独立公式块**（`informalEquation` / display
 math），同一双语对（`bilingual-original` + `bilingual-translation`）两侧引用同一张公式位图时，只输出
 **一次**真实 LaTeX（优先取原文侧的 `<math altimg>` / display 上下文），丢弃译文侧的扁平 MathML 文本/

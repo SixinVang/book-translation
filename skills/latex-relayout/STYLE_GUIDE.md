@@ -173,7 +173,11 @@ repeated as body text.
   drop the Chinese translation just because the paragraph contains a formula.
 - `\mathbf` is rebound to Latin Modern Roman bold alongside `\mathrm` so
   `fontspec` cannot route bold math letters to PingFang Semibold.
-- inline `$…$`, standalone `\[…\]`
+- inline `$…$`; **numbered display equations use native LaTeX numbering**:
+  `\begin{equation}\tag{3.1}\label{eq:3.1} … \end{equation}` (source number kept via
+  `\tag`, cross-ref label via `\label`); unnumbered display equations use `\[…\]`.
+  Never emit a separate `zhblock`/`enblock` prose paragraph containing only `(3.1)`
+  as the equation number — the number must be produced by the equation environment.
 - multi-letter names upright: `\mathrm{RV}_d`, `\Pr`, `\max`, `\log`
 - absolute value `\lvert … \rvert`; sets `\{+1,-1\}`; `\approx`, `\in`, `\sqrt`,
   `\sum_{i=1}^{n}`, `\dots`, `\hat{\sigma}_i`
