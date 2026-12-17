@@ -114,8 +114,9 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
 
 翻译进行期间即可从源 EPUB（`$BOOK_ROOT/src/book.protected.epub`）启动公式预处理；公式位图与语言无关，
 翻译不会改变图片内容/文件名，提前产出 `math/reviewed_map.json` 供 relayout 直接使用。
-**双语去重**：同一 image/sha256 在原文/译文两侧各出现一次只算一个公式（1 个任务、1 份 `tex`、1 次审校），
-重排渲染时同一双语对只输出一次 LaTeX（不要中英各排一遍）。
+**双语去重**：同一 image/sha256 在原文/译文两侧各出现一次只算一个公式（1 个任务、1 份 `tex`、1 次审校）。
+重排渲染时仅**独立公式块**（display/`informalEquation`）在同一双语对只输出一次 LaTeX；**含行内公式的
+散文段落仍要正常双语**（保留中文译文 + 英文原文），不能因去重丢掉证明/正文的中文翻译。
 
 0. **触发条件**：源书含公式位图（`<math altimg=...>` 或公式 `<img>`）时执行；无位图则记录
    `math/no_bitmaps.flag` 并在 relayout 记录“零位图路径”，不阻塞翻译。

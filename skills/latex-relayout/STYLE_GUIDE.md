@@ -163,11 +163,14 @@ repeated as body text.
 - every formula is real LaTeX (see Phase 1.5 and `DEFECTS.md` D7/D13); no
   bitmap may survive except a genuine non-formula image with an `OPEN(math)`
   marker
-- **bilingual edition: a formula appears once, never twice.** Formulas are
-  language-independent: when the original and translation sides of a bilingual
-  pair carry the same formula bitmap/MathML, emit the original side's real
-  LaTeX once (prefer the display context) and drop the duplicate/raw flattened
-  MathML text; keep the equation number and cross-reference once.
+- **bilingual edition: a formula-only block appears once, never twice.**
+  Formulas are language-independent: for a display equation / `informalEquation`
+  pair whose two sides carry the same formula bitmap/MathML, emit the original
+  side's real LaTeX once (prefer the display context), drop the duplicate/raw
+  flattened MathML text, and keep the equation number/cross-reference once.
+  **Prose paragraphs that merely contain inline math are still bilingual**:
+  translate their Chinese text normally and emit `zhblock` + `enblock`; do not
+  drop the Chinese translation just because the paragraph contains a formula.
 - `\mathbf` is rebound to Latin Modern Roman bold alongside `\mathrm` so
   `fontspec` cannot route bold math letters to PingFang Semibold.
 - inline `$…$`, standalone `\[…\]`

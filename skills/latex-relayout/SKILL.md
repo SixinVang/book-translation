@@ -121,9 +121,11 @@ Do not proceed to Phase 1.5 without an explicit "ok".
 
 The EPUB renders formulas as PNG bitmaps. They are not acceptable output.
 
-**双语公式不重复**：公式与语言无关；同一双语对（`bilingual-original` + `bilingual-translation`）
-两侧引用同一张公式位图时，只输出**一次**真实 LaTeX（优先取原文侧的 `<math altimg>` / display 上下文），
-丢弃译文侧的扁平 MathML 文本/重复副本；式号与交叉引用也只保留一次。公式预取/审校/回填均按图片
+**双语公式不重复（仅公式块本身）**：公式与语言无关；对于**独立公式块**（`informalEquation` / display
+math），同一双语对（`bilingual-original` + `bilingual-translation`）两侧引用同一张公式位图时，只输出
+**一次**真实 LaTeX（优先取原文侧的 `<math altimg>` / display 上下文），丢弃译文侧的扁平 MathML 文本/
+重复副本；式号与交叉引用也只保留一次。**含行内公式的散文段落仍必须双语**（正常输出 `zhblock` 中文译文 +
+`enblock` 英文原文），不能因为它含 `<math>` 就只留英文原文而丢掉译文。公式预取/审校/回填均按图片
 文件名或 sha256 去重，双语的两处出现只是同一公式的两个 occurrence。
 
 **优先复用预取结果**：orchestrator 在 refine/翻译阶段已按 `formula-extract-rewrite` → `formula-review`
