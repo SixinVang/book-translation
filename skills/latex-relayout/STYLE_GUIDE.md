@@ -185,6 +185,14 @@ repeated as body text.
 - pure punctuation markers transcribed as formulas use `kind: "text"`
   (e.g. `\textsuperscript{**}`) and are emitted without `$`
 
+## 9.1 Proof end marker
+
+- Proof ends with the QED square (`■` / `∎`) **right-aligned on its own line**:
+  `\proofend` = `\par\vspace{0.35em}\hfill$\blacksquare$\par\vspace{0.2em}`.
+- **No punctuation may follow the square**: source markers like `■。`, `■.`, `。■` are
+  stripped to the single right-aligned square; never emit `\begin{zhblock}■\end{zhblock}`
+  or duplicate the marker in bilingual output.
+
 ## 10. Language policy
 
 Committed artefacts (section files, logs, comments, commit messages) are

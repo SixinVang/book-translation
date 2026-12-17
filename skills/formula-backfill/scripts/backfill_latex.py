@@ -108,7 +108,8 @@ def main() -> int:
                 if kind == "display" and in_eq:
                     rep = tex
                 elif kind == "display":
-                    rep = "\\[" + tex + "\\]"
+                    rep = ("\\begin{center}\\begin{adjustbox}{max width=\\linewidth}"
+                           "$\\displaystyle " + tex + "$\\end{adjustbox}\\end{center}")
                 else:
                     rep = "$" + tex + "$"
                 replaced_here += 1

@@ -121,6 +121,9 @@ Do not proceed to Phase 1.5 without an explicit "ok".
 
 The EPUB renders formulas as PNG bitmaps. They are not acceptable output.
 
+**证明结束方块**：证明末尾 `■`/`∎` 用 `\proofend`（`\par\vspace{0.35em}\hfill$\blacksquare$\par`）单独一行居右，
+后面不得有 `。`/`.` 等标点；双语版只留一份，禁止 `zhblock/enblock ■`。
+
 **公式编号原生**：有编号的独立公式用 `\begin{equation}\tag{N.M}\label{eq:N.M} … \end{equation}`
 （源编号通过 `\tag` 保留，编号由 LaTeX 公式环境排版在右侧），无编号公式用 `\[…\]`；
 禁止把 `(3.1)` 作为单独的中文/英文散文段落输出。

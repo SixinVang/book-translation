@@ -173,6 +173,8 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
    `\inlimg{高度}{图片}` 按 `kind` 回填为 `$…$` / `\[…\]`（先 `--dry-run` 再实写）；
    **双语公式只排一次**（同一双语对两侧重复的公式去重，优先原文侧/display，丢弃译文侧重复与扁平
    MathML 文本）；
+   **证明结束方块**：`■`/`∎` 用 `\proofend`（`\hfill$\blacksquare$`）单独一行**居右**，方块后不得有任何标点，
+   且双语版只保留一份；
    **公式编号必须使用 LaTeX 原生编号**：有编号独立公式用
    `\begin{equation}\tag{N.M}\label{eq:N.M} … \end{equation}`，无编号用 `\[…\]`，禁止把
    `(3.1)` 作为单独的 zhblock/enblock 散文段落输出 →
