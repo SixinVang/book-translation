@@ -114,6 +114,8 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
 
 翻译进行期间即可从源 EPUB（`$BOOK_ROOT/src/book.protected.epub`）启动公式预处理；公式位图与语言无关，
 翻译不会改变图片内容/文件名，提前产出 `math/reviewed_map.json` 供 relayout 直接使用。
+**双语去重**：同一 image/sha256 在原文/译文两侧各出现一次只算一个公式（1 个任务、1 份 `tex`、1 次审校），
+重排渲染时同一双语对只输出一次 LaTeX（不要中英各排一遍）。
 
 0. **触发条件**：源书含公式位图（`<math altimg=...>` 或公式 `<img>`）时执行；无位图则记录
    `math/no_bitmaps.flag` 并在 relayout 记录“零位图路径”，不阻塞翻译。
@@ -167,7 +169,9 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
 3. Phase 1.5 公式（若有位图公式）：**优先复用 Stage A2 预取的 `math/reviewed_map.json`**（校验
    `review_report.md` 为 `missing 0` 且图片哈希与当前 EPUB 匹配）：
    `record_provenance.py`（改前）→ 用 `skills/formula-backfill/scripts/backfill_latex.py` 把 tex 中
-   `\inlimg{高度}{图片}` 按 `kind` 回填为 `$…$` / `\[…\]`（先 `--dry-run` 再实写）→
+   `\inlimg{高度}{图片}` 按 `kind` 回填为 `$…$` / `\[…\]`（先 `--dry-run` 再实写）；
+   **双语公式只排一次**（同一双语对两侧重复的公式去重，优先原文侧/display，丢弃译文侧重复与扁平
+   MathML 文本）→
    `verify_provenance.py`。
    若预取结果不存在/不完整：回退原流程——`math_inventory.py inventory/sheets` → 视觉 subagent 每 sheet 一个
    写 `math/part_NNN.json` → `math_merge.py` → `record_provenance.py` → `apply` → `verify_provenance.py`，

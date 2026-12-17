@@ -11,6 +11,9 @@ description: >-
 
 # formula-review（公式图片 + LaTeX 代码审校）
 
+**去重口径**：审校以唯一公式（图片文件名/sha256）为单位——双语原文/译文两侧引用同一图片时只审 **一次**，
+一个 `tex` 同时服务两侧；不要为双语副本重复下结论。看到同一 image 出现两次不代表需要两份 LaTeX。
+
 对 `formula-extract-rewrite` 产出的 `math/map.json` 做**看图审校**：每张公式位图与候选 LaTeX 代码逐条比对，
 找出符号、上下标、分式/根号/求和范围、字体、括号、标点等错误，产出可回填的 `math/reviewed_map.json`。
 

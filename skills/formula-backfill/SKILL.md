@@ -74,6 +74,11 @@ cp -R "$BOOK_ROOT/tex" "$BOOK_ROOT/tex.baseline" 2>/dev/null || true
   --positions "$BOOK_ROOT/math/backfill_positions.jsonl"
 ```
 
+**双语不重复规则**：双语版公式只保留一处。生成器/worker 在同一双语对中遇到两侧引用同一公式位图时，
+只输出一次真实 LaTeX（优先原文侧 `<math>`/display 上下文），丢弃译文侧重复副本与扁平 MathML 文本；
+回填时若发现同一 `\inlimg`/同一 image 在同一双语对内连续出现两次，只保留首次出现（优先 display/中文侧）
+并把多余的那一处删除或标记 `% OPEN(math)`，不要把同一公式回填成两份。
+
 替换规则：
 - `\inlimg{<height>}{<image>}`：
   - `kind == inline` → `$<tex>$`

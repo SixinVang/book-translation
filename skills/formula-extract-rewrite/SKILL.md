@@ -41,6 +41,8 @@ export BOOK_EPUB="$BOOK_ROOT/src/book.zh-bilingual.reviewed.clean.epub"   # 按�
 - 输入：`$BOOK_EPUB`（或已解包的 `$BOOK_ROOT/build/epub/` 目录）。
 - 输出目录：`$BOOK_ROOT/math/`
   - `inventory.json`：每个公式位图一条：`{id, image, width, height, kind_hint, occurrences:[{file,id,display,context}]}`
+    - **双语去重**：同一 image/sha256 在原文侧与译文侧各出现一次只是同一公式的两个 occurrence；
+      只建 **1 个任务**、写 **1 条 `tex`**，不要把双语副本当成两道公式。
   - `images/`：提取出的公式图片（给 subagent 用 `read` 直接看）
   - `tasks/task_NNN.md`、`tasks/task_NNN.json`、`tasks/index.json`
   - `sheets/sheet_NNN.png`：批量 contact sheet（可选，便于一次看图）
