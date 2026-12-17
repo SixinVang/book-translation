@@ -26,6 +26,7 @@ Jane Street（23/14 页）三本书的实际运行；未达标即不得进入下
 | 高置信问题 | high-confidence issues 全部分类处理（修复 / 明确否决并写理由） |
 | 修复链 | `--fix-terms`、`fix_toc_labels.py`、`audit_fixes.py`、`apply_sentence_fixes.py` 的结果落盘；修复后再 review 抽样 ≥ 10% 无新 high |
 | 专项审计 | 只读 lane 报告（目录/图/代码/表格/未翻译/白字/**标题-公式邻域**）落盘 `work/<slug>/audit/`，每条 finding 带证据与 P1/P2/P3；`audit_structure_contamination.py` 的 H1/H2/F1/F2/W1 未清零不得进入重排 |
+| 结构去污两阶段 | scan 一次列全案例+位置 → fix 写新 EPUB → 复扫 0 → 并行验证 subagents 报告 P1 全清；译文 CJK/公式/锚点守恒 | `repair_structure_contamination.py scan/fix`、`audit/verify_*.md`；`structure_rescan` 0 findings |
 
 ## 阶段 3 — 重排（relayout，latex-relayout skill）
 

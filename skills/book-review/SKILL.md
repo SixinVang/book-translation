@@ -95,6 +95,32 @@ cd "$REPO/engine/TranslateBooksWithLLMs"
   （`--limit 10` 或 ≥10%）确认无新 high-confidence。
 - **术语表快照陷阱**：翻译运行中/resume 改 glossary 不生效；修复要么新建 job，要么走上面的 `--fix-terms` 链。
 
+## 2.5 结构污染两阶段机械修复 + 并行验证（强制）
+
+当结构审计发现标题尾句串位、MathML 中文泄漏、扁平公式文本或整章双语包裹时：
+
+1. **Phase 1 — 扫描发现（一次扫描报告全部案例和位置）**
+   ```bash
+   "$BOOK_PY" "$REPO/skills/book-review/scripts/repair_structure_contamination.py" scan \
+     --epub "$CUR_EPUB" --report "$BOOK_ROOT/audit/structure_scan"
+   ```
+   产出 `structure_scan.md/.json`：每条含 code（HEADING/MATH_CJK/FLAT_EQ/WHOLE/TOC）、文件、id、文本、
+   是否可自动切分或 OPEN。主 agent 先向用户汇报清单再修复。
+2. **Phase 2 — 修复（写新文件，不覆盖输入；幂等）**
+   ```bash
+   "$BOOK_PY" "$REPO/skills/book-review/scripts/repair_structure_contamination.py" fix \
+     --epub "$CUR_EPUB" --out "$BOOK_ROOT/src/book.zh-bilingual.repaired.epub" \
+     --report "$BOOK_ROOT/audit/structure_fix"
+   ```
+   修复：标题尾句前缀回填到正确前一中文散文段（跳过标题/公式/证毕符）；MathML 内中文先 salvage
+   到公式后正文再用原侧 MathML 替换；informalEquation 扁平文本用原侧 MathML 重建；整章包裹拆为逐块
+   双语对并保留 section 锚点；TOC 标签清理（图/表标签不误伤）。修后再 `scan`，必须 0 findings。
+3. **Phase 3 — 并行 subagents 验证（强制）**
+   按章节/范围切分只读验证 subagent（如 15 章 → 每章 1 个 + 1 个 front/back/全局 = 16 个，遵循并发上限）。
+   每个 subagent 只写 `$BOOK_ROOT/audit/verify_*.md`，验证：标题干净/编号与源一致；所有前缀落点正确无碎片；
+   译文 CJK 多重集守恒（MathML 内中文只允许转移到正文，不得丢字）；math 守恒/无中文/扁平清零/无错配；
+   整章拆分块/标题/公式/section id 守恒、href 悬空 0；输出 PASS/FAIL+P1/P2/P3。**P1 全清**才进入 relayout。
+
 ## 3. 只读专项审计 lane（subagents）
 
 按维度各派一个**只读** subagent（或按需拆成多 lane，64 并发以内；跨书总 subagent ≤128，经

@@ -158,6 +158,12 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
 3. 主 agent 按 issues 消费链修复（term_locator → `--fix-terms literal` → fix_toc_labels → audit_fixes →
    `--fix-terms smart` → apply_sentence_fixes），每次产出新 EPUB 文件名（不改 restored 原件）。
 4. 复核：抽样重跑 review（≥10%，或 `--limit 10`），确认无新 high；`term_drift` 逐条表态。
+4.5 **结构污染两阶段修复 + 并行验证**：若 `headings-formulas` lane/结构审计发现标题尾句串位、
+   MathML 中文、扁平公式文本或整章包裹，按 `book-review` §2.5 运行
+   `repair_structure_contamination.py scan`（一次列全案例+位置，先向用户汇报）→ `fix`（写
+   `src/book.zh-bilingual.repaired.epub`，不覆盖前版）→ 再 `scan` 必须 0 → 按章切分只读验证
+   subagents（15 章+front/back 通常 16 个）验证标题/前缀落点/译文 CJK 不丢/公式守恒/锚点，写
+   `audit/verify_*.md`；**P1 全清**后 relayout 使用 repaired EPUB。
 5. 门禁：`QUALITY_GATES.md` 阶段 2；结束 `set-stage review done`。
 
 #### Stage C — relayout（LaTeX 重排）
