@@ -85,6 +85,12 @@ cp -R "$BOOK_ROOT/tex" "$BOOK_ROOT/tex.baseline" 2>/dev/null || true
 两次，只保留首次出现（优先 display/中文侧）并把多余的那一处删除或标记 `% OPEN(math)`，不要把同一公式
 回填成两份。**注意**：含行内公式的散文段落不属于此规则，其中文译文必须保留，不能只为去重而删掉中文段落。
 
+**公式排版规范（house style，回填前必须检查）**：
+- 多行公式统一左对齐（或整块居中）`aligned`，每行一个对齐 `&`；**禁止**行首 `&&` 模拟右对齐。
+- 条件竖线统一 `\mid`；不得有游离花括号、`\equiv,`、`, \cap \ldots` 等抽取残留。
+- 发现 `reviewed_map.json` 某条 `tex` 违反规范时，**改 map 后再回填**，并在 `review_report`/`formula_lint.md` 留痕；不要只改生成后的 `.tex`（否则重生成会复现）。
+- 源书笔误只能在上下文能确定时修，并在报告注明原图/原值；不确定标 `open`。
+
 替换规则：
 - `\inlimg{<height>}{<image>}`：
   - `kind == inline` → `$<tex>$`
@@ -111,9 +117,14 @@ subagent（每波 ≤ `work/settings.yaml` 并发上限），每个 subagent：
 ```bash
 # 1) 不应再有 \inlimg（除非同一行/上一行有 % OPEN(math) 说明）
 grep -rn '\\inlimg' "$BOOK_ROOT/tex" || true
-# 2) 确定性缺陷检测（如 latex-relayout 的 check_defects.py）
+# 2) 公式排版 lint（map + tex 都要过）
+"$BOOK_PY" "$REPO/skills/formula-backfill/scripts/lint_formula_style.py" \
+  --map "$BOOK_ROOT/math/reviewed_map.json" \
+  --tex-dir "$BOOK_ROOT/tex" --strict \
+  --report "$BOOK_ROOT/math/formula_lint.md"
+# 3) 确定性缺陷检测（如 latex-relayout 的 check_defects.py，含 D23/D24 公式排版）
 "$BOOK_PY" "$BOOK_ROOT/src/check_defects.py" "$BOOK_ROOT/tex" 2>/dev/null || true
-# 3) provenance 核对（若使用）
+# 4) provenance 核对（若使用）
 "$BOOK_PY" "$BOOK_ROOT/src/verify_provenance.py" 2>/dev/null || true
 ```
 
@@ -121,7 +132,8 @@ grep -rn '\\inlimg' "$BOOK_ROOT/tex" || true
 - `backfill_report.md` 中 `replaced` 覆盖 map 中所有可回填条目；`unresolved` 逐条列出且有理由；
 - 残留 `\inlimg` 0 条（或仅 `% OPEN(math)` 允许项并记 OPEN）；
 - `tex.baseline/` 与当前 `tex/` 的 diff 只应出现在公式替换处（不毁段落/表格）；
-- 不触发 `check_defects.py` 新缺陷；不出现 `Missing character`（后续构建时检查）。
+- `lint_formula_style.py --strict` findings 0（或逐条 OPEN 记入报告）；
+- 不触发 `check_defects.py` 新缺陷（尤其 D23/D24 公式排版）；不出现 `Missing character`（后续构建时检查）。
 
 ## 5. 交接
 

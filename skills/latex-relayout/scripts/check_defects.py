@@ -173,6 +173,53 @@ def scan_file(path: Path):
             got = len(re.findall(r"(?<!\\)&", ln)) + 1
             if got != ncol:
                 add("D10", n, ln.strip(), f"row has {got} cells, header has {ncol}")
+
+    # D23 formula layout hygiene (house style): right-aligned aligned rows via
+    # leading &&, stray punctuation inside display math.
+    aligned_re = re.compile(r"\\begin\{aligned\*?\}(.*?)\\end\{aligned\*?\}", re.S)
+    for m in aligned_re.finditer(text):
+        base_line = text[:m.start()].count("\n") + 1
+        for row in m.group(1).split("\\\\"):
+            if row.strip().startswith("&&"):
+                add("D23", base_line, row.strip()[:120],
+                    "re-layout as left-aligned aligned (no leading && to imitate right alignment)")
+    for m in re.finditer(r"\\equiv\s*,", text):
+        add("D23", text[:m.start()].count("\n") + 1,
+            text[max(0, m.start() - 30):m.end() + 30].replace("\n", " "),
+            "remove the stray comma after \\equiv")
+    for m in re.finditer(r",\s*\\cap\s*\\(?:ldots|cdots)", text):
+        add("D23", text[:m.start()].count("\n") + 1,
+            text[max(0, m.start() - 30):m.end() + 30].replace("\n", " "),
+            "remove the comma before \\cap")
+
+    # D24 unbalanced unescaped braces inside a display formula.
+    disp_re = re.compile(
+        r"\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}.*?\\end\{\1\}"
+        r"|\\\[(.*?)\\\]", re.S)
+    for m in disp_re.finditer(text):
+        block = m.group(0)
+        depth = 0
+        i = 0
+        bad = False
+        while i < len(block):
+            c = block[i]
+            if c == "\\" and i + 1 < len(block):
+                nxt = block[i + 1]
+                if nxt in "{}" or nxt == "\\":
+                    i += 2
+                    continue
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth < 0:
+                    bad = True
+                    break
+            i += 1
+        if bad or depth != 0:
+            add("D24", text[:m.start()].count("\n") + 1,
+                block.replace("\n", " ")[:120],
+                "fix unbalanced unescaped braces in the display formula")
     return problems
 
 

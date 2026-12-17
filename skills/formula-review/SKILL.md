@@ -72,6 +72,11 @@ reviewer 必须：
    正体 `\mathrm` vs 斜体、标点与公式编号；
 3. 额外核对：有编号独立公式的编号是否通过 LaTeX 公式环境生成（`\begin{equation}` + `\tag{N.M}`），
    而不是被拆成独立的 `(N.M)` 散文段落；`tex` 内不要包含编号文本本身。
+4. **版式归一化（不是照抄原图排版）**：多行公式一律输出左对齐（或居中）`aligned`，每行一个对齐 `&`；
+   若原图右对齐，**禁止**用行首 `&&` 模拟右对齐（会造成左空右齐、编号贴中间）。条件竖线统一 `\mid`；
+   检查并修掉游离花括号、`\equiv,`、`, \cap \ldots` 等抽取残留。
+5. **源书笔误**：上下文足以确定的明显笔误（如 `P(a_i \cap Y \mid S)` 应为 `a_j`）在 `corrected_tex`
+   中修正，并在 `issues`/`evidence` 说明“源图作 X，按上下文修为 Y”；不能确定时判 `open`，不要猜。
 4. 输出严格 JSON：
 
 ```json
@@ -110,6 +115,16 @@ reviewer 必须：
 - `reject/open` 条目逐条列入 `review_report.md` 并说明；不得静默丢弃；
 - `reviewed_map.json` 中每条含 `review_status`、最终 `tex`、`kind`、`confidence`；
 - 统计：`ok/fix/reject/open` 数量、按 `kind` 的分布、批次数。
+- 公式排版 lint 通过（或在报告中逐条 OPEN 说明）：
+
+```bash
+"$BOOK_PY" "$REPO/skills/formula-backfill/scripts/lint_formula_style.py" \
+  --map "$BOOK_ROOT/math/reviewed_map.json" --strict \
+  --report "$BOOK_ROOT/math/formula_lint.md"
+```
+
+门禁要求 `F1` 行首 `&&` 右对齐、`F2` `\equiv,`、`F3` `, \cap \ldots`、`F4` 花括号不平衡均为 0；
+若命中，修 `reviewed_map.json` 的对应 `tex` 后重跑，不要留到回填后再手改 `.tex`。
 
 ## 4. 交接
 

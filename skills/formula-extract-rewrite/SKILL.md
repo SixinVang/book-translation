@@ -87,6 +87,11 @@ export BOOK_EPUB="$BOOK_ROOT/src/book.zh-bilingual.reviewed.clean.epub"   # 按�
 重排阶段由 LaTeX 公式环境原生编号（`\begin{equation}\tag{N.M}\label{eq:N.M}…\end{equation}`），
 不要把 `(N.M)` 当成正文散文搬运。
 
+**排版规范（house style，适用于所有转写结果）**：
+- 多行独立公式统一左对齐（或整块居中）；`aligned` 每行只用一个对齐 `&`，**禁止**用行首 `&&` 模拟原图的右对齐。
+- 条件竖线统一用 `\mid`（如 `P(a_i \mid do(S_i))`）；不要把整段公式压成一行后靠自动换行。
+- 只做**版式归一化**，不改数学语义。若原图/源书有明显笔误（如变量写错、游离花括号、`\equiv,`、`, \cap \ldots`），保持转写原样并在 `notes` 标出疑点、`confidence` 降为 `medium/low`，交由 `formula-review` 裁决；不要静默臆改。
+
 `kind` 取值：
 - `inline`：行内公式（用 `$…$` 回填）；`display`：独立公式（用 `\[…\]`）；
 - `text`：其实是正文/标签位图（不应当作公式，如纯文字图）；

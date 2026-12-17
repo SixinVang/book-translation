@@ -41,6 +41,8 @@ the detector on sources:
 | **D22** | body is a single bilingual-original + bilingual-translation pair wrapping a whole chapter with one large `<section>` (c004/c007/c010 pattern) | source container shape made engine wrap the entire chapter | split the chapter into per-heading/per-section pairs before relayout or handle explicitly; do not emit only the first block |
 | **D19** | proof-end square appears left-aligned, duplicated, or with punctuation (`■。`, `■.`) | source marker `■`/`∎` rendered as an ordinary `zhblock`/`enblock` paragraph | replace with `\proofend` (one copy, `\hfill$\blacksquare$` on its own line), strip any trailing punctuation after the square |
 | **D18** | the same display formula appears twice (zh + en) in the bilingual edition | bilingual pair rendered both sides of an `informalEquation` / display math | emit the formula once (prefer original side / display context), drop the duplicate and flattened MathML text; prose paragraphs with inline math stay bilingual |
+| **D23** | multi-line formula is ragged-left (leading `&&` in `aligned` imitating source right-alignment), or contains stray `\equiv,` / `, \cap \ldots` | transcriber/reviewer copied source right-justification or extraction residue verbatim | re-layout as normal left-aligned/centred `aligned` (one leading `&` per row), use `\mid`, remove stray punctuation; fix `reviewed_map.json` and re-backfill, not only the `.tex` |
+| **D24** | display formula has unbalanced unescaped `{ }` (stray brace from extraction) | formula image/JSON transcription left a free brace | balance/remove the stray brace, verify against the source image; fix `reviewed_map.json` then re-backfill |
 
 ## Rules
 

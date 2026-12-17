@@ -33,6 +33,8 @@
 - `open`/`skip` 必须写 `notes` 说明原因；`tex` 可为空串。
 - `confidence`：`high|medium|low`。
 - 保留原公式符号、上下标、粗体/正体（`\mathrm`/`\mathbf`）与标点；数字和希腊字母不得改写。
+- **版式规范**：多行公式用左对齐（或居中）`aligned`，每行至多一个对齐 `&`；不要用行首 `&&` 复刻原图右对齐。条件竖线用 `\mid`。
+- **源书疑点**：遇到明显 OCR/原书笔误（游离花括号、`\equiv,`、`, \cap \ldots`、上下文明显矛盾的变量）不要静默改写；保留原样并在 `notes` 写清疑点，`confidence` 用 `medium/low`。
 
 ## 规则
 
