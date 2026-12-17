@@ -159,9 +159,9 @@
 \titleformat{\chapter}[display]
   {\Huge\bfseries\centering}{}{0.6em}{}
 \titlespacing*{\chapter}{0pt}{0pt}{1.6em}
-\titleformat{\section}[block]{\Large\bfseries\centering}{}{0em}{}
+\titleformat{\section}[block]{\Large\bfseries\raggedright}{}{0em}{}
 \titlespacing*{\section}{0pt}{1.6em plus .3em minus .2em}{0.5em}
-\titleformat{\subsection}[block]{\large\bfseries\centering}{}{0em}{}
+\titleformat{\subsection}[block]{\large\bfseries\raggedright}{}{0em}{}
 \titlespacing*{\subsection}{0pt}{1.2em plus .2em minus .1em}{0.4em}
 
 % ---------- 双语排版 ----------
@@ -196,7 +196,7 @@
   \gdef\currentsec{#3}%       之后各页页眉显示本节标题
   \addcontentsline{toc}{section}{#1\quad #3}%
   \section*{#1\quad #3}%
-  \vspace{-0.35em}{\centering\enstyle #2\par}\vspace{0.35em}%
+  \vspace{-0.35em}{\raggedright\enstyle #2\par}\vspace{0.35em}%
 }
 \newcommand{\bisub}[3]{%
   \phantomsection
@@ -204,15 +204,15 @@
   \gdef\currentsec{#3}%
   \addcontentsline{toc}{subsection}{#3}%
   \subsection*{#3}%
-  \vspace{-0.30em}{\centering\enstyle #2\par}\vspace{0.30em}%
+  \vspace{-0.30em}{\raggedright\enstyle #2\par}\vspace{0.30em}%
 }
 \newcommand{\bimatter}[2]{%
   \clearpage\thispagestyle{empty}\phantomsection
   \addcontentsline{toc}{chapter}{#1}%
-  \chapter*{#1}%
   \gdef\currentsec{#1}%   % the running header is driven by \currentsec, not by marks
   \markboth{#1}{#1}%
-  \vspace{-0.2em}{\centering\enstyle #2\par}\vspace{0.8em}%
+  \vspace*{1.2em}{\raggedright\Huge\bfseries #1\par}%
+  \vspace{0.4em}{\raggedright\enstyle #2\par}\vspace{0.8em}%
 }
 
 % ---------- 行内元素 ----------
