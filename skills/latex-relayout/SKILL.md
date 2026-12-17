@@ -121,6 +121,12 @@ Do not proceed to Phase 1.5 without an explicit "ok".
 
 The EPUB renders formulas as PNG bitmaps. They are not acceptable output.
 
+**优先复用预取结果**：orchestrator 在 refine/翻译阶段已按 `formula-extract-rewrite` → `formula-review`
+预产出 `math/reviewed_map.json` 时，直接校验 `math/review_report.md` 为 `missing 0`、图片哈希与当前 EPUB
+匹配，然后 `record_provenance.py`（改前）→ `formula-backfill/scripts/backfill_latex.py` 把 tex 中
+`\inlimg{高度}{图片}` 按 `kind` 回填为 `$…$` / `\[…]` → `verify_provenance.py`。只有预取结果不存在/
+不完整时才从下面第 1 步重做。
+
 1. `python scripts/math_inventory.py inventory` → `math/inventory.json`;
    `sheets` → contact sheets `math/sheets/sheet_NNN.png`.
 2. One vision subagent per sheet writes `math/part_NNN.json`

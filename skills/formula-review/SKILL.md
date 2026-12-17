@@ -1,0 +1,120 @@
+---
+name: formula-review
+description: >-
+  Review extracted LaTeX formulas against their source bitmap images. Splits the
+  formula set into batches, launches parallel read-only reviewer subagents that
+  compare each image with the candidate LaTeX and issue ok/fix/reject/open
+  verdicts with evidence, then merges verdicts into math/reviewed_map.json and
+  math/review_report.md. Use between formula-extract-rewrite and
+  formula-backfill.
+---
+
+# formula-review（公式图片 + LaTeX 代码审校）
+
+对 `formula-extract-rewrite` 产出的 `math/map.json` 做**看图审校**：每张公式位图与候选 LaTeX 代码逐条比对，
+找出符号、上下标、分式/根号/求和范围、字体、括号、标点等错误，产出可回填的 `math/reviewed_map.json`。
+
+## 硬规则（book-translation 全局）
+
+- 只用 flash 模型（`deepseek-flash`）；禁止 pro。
+- reviewer subagent **只读**：除自己的结果 JSON 外不得写任何文件；不开 rex；不跑 LaTeX。
+- 主 agent 只读摘要与报告，不把全部图片/长报告读进上下文。
+- `/tmp` 只用 `$BOOK_TMP`；`sleep ≤ 30s`。
+- 审校任务**先切分再并行**（每批 ≤ 64，默认 12 条/批），由主 agent 统一调度。
+
+## 输入 / 输出
+
+```bash
+REPO=/Users/shixinwang/workspace/book-translation
+export BOOK_ROOT="$REPO/work/<slug>"
+export BOOK_SLUG=<slug>
+export BOOK_PY="$REPO/engine/TranslateBooksWithLLMs/.venv/bin/python"
+eval "$(bash "$REPO/bin/book-tmp.sh" env "$BOOK_SLUG")"
+export TMPDIR="$BOOK_TMP"
+```
+
+- 输入：`$BOOK_ROOT/math/inventory.json`、`$BOOK_ROOT/math/map.json`、`$BOOK_ROOT/math/images/`
+- 输出：
+  - `$BOOK_ROOT/math/review_tasks/task_NNN.md|.json`、`task_index.json`
+  - `$BOOK_ROOT/math/reviews/result_NNN.json`（每个 reviewer subagent 一个）
+  - `$BOOK_ROOT/math/reviewed_map.json`（合并；含每条 `review_status` 与修正后的 `tex`）
+  - `$BOOK_ROOT/math/review_report.md`（统计 + 未决/修改清单）
+
+## 1. 切分审校任务
+
+```bash
+"$BOOK_PY" "$REPO/skills/formula-review/scripts/split_review.py" \
+  --math-dir "$BOOK_ROOT/math" \
+  --batch-size 12
+```
+
+- 从 `inventory.json` + `map.json` 生成每批 `review_tasks/task_NNN.md`（包含：id、图片路径、
+  候选 `tex`、`kind`、上下文、出现位置）。
+- 默认审全校验全部条目；可用 `--filter open` 只审 `open`/`low-confidence`，或 `--filter all`。
+- 打印批次数与每批 id 清单，供主 agent 派发 subagent。
+
+## 2. 并行 reviewer subagents（每批一个）
+
+按 `work/settings.yaml` 并发上限分批启动 **只读 verifier subagent**（每批一个）；brief 用
+`templates/REVIEWER_BRIEF.md`，必须包含：
+
+- `BOOK_ROOT`、`BOOK_SLUG`、`BOOK_TMP`、`BOOK_PY`
+- 任务文件 `$BOOK_ROOT/math/review_tasks/task_NNN.md`
+- 输出文件 `$BOOK_ROOT/math/reviews/result_NNN.json`（**唯一可写文件**）
+- 模型：`deepseek-flash`
+
+reviewer 必须：
+1. 用 `read` 打开每张图片与对应候选 `tex`；
+2. 逐字符核对：符号/字母、上下标、分式与括号、求和/积分上下限、根号、矩阵/对齐、
+   正体 `\mathrm` vs 斜体、标点与公式编号；
+3. 输出严格 JSON：
+
+```json
+{
+  "<id>": {
+    "verdict": "ok",
+    "corrected_tex": "",
+    "kind": "inline",
+    "confidence": "high",
+    "issues": [],
+    "evidence": "图片与 tex 完全一致（…）"
+  }
+}
+```
+
+`verdict` 含义：
+- `ok`：候选 `tex` 正确（`corrected_tex` 可留空）；
+- `fix`：有误，必须给出完整 `corrected_tex`（纯数学 LaTeX，不带 `$`/`\[`）；
+- `reject`：来源不是公式/图片无法识别/候选完全错误且无法给出修正；
+- `open`：看不清或有歧义，需人工裁决（`issues` 必须写原因）。
+`issues` 每条一句话指出差异；`evidence` 简述看图判断依据。
+
+## 3. 合并与门禁
+
+```bash
+"$BOOK_PY" "$REPO/skills/formula-review/scripts/merge_review.py" \
+  --math-dir "$BOOK_ROOT/math" \
+  --results-dir "$BOOK_ROOT/math/reviews" \
+  --out "$BOOK_ROOT/math/reviewed_map.json" \
+  --strict
+```
+
+门禁（`--strict` 必须通过，或未决条目逐条写理由记 OPEN）：
+- `inventory.json` 所有 id 都有 review（`missing 0`）；
+- `fix` 条目都有非空 `corrected_tex`；
+- `reject/open` 条目逐条列入 `review_report.md` 并说明；不得静默丢弃；
+- `reviewed_map.json` 中每条含 `review_status`、最终 `tex`、`kind`、`confidence`；
+- 统计：`ok/fix/reject/open` 数量、按 `kind` 的分布、批次数。
+
+## 4. 交接
+
+- 把 `math/reviewed_map.json`、`math/review_report.md` 交给 `formula-backfill`；
+- 若 `open/reject` 较多或 `fix` 触发规则性错误（如全批都错），回到 `formula-extract-rewrite`
+  用改进后的 brief 重跑对应批次，而不是带病回填。
+- 记录 `--done/--total --unit formula` 进度与 subagent 状态到 `state.json`。
+
+## 禁止
+
+- reviewer 不得修改 `math/map.json`、图片、`tex/` 或其它结果文件；只能写自己的 `result_NNN.json`。
+- 不得用非 flash 模型；不得运行 LaTeX；不得开 rex。
+- 不得跳过未审条目直接进入 `formula-backfill`。

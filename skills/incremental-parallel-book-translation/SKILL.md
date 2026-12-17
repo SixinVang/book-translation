@@ -105,9 +105,41 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
    `--custom-instruction <slug>.yaml`；`--failure-report`）→ restore → fix_fragments → fill_gaps → verify。
    - 长任务观测：日志 `work/<slug>/logs/translate*.log`，每轮 `sleep ≤ 30s`；进度 `set-stage --done ... --total ... --unit chunk`。
    - 中断续跑：`translate.py --resume <job_id>`（不要重跑整本）。
+   - **并行预取公式**：`prep` 完成后立即按下方 Stage A2 启动公式提取/转写/审校 subagents，与 translate 同时进行。
 4. 门禁：`conventions/QUALITY_GATES.md` 阶段 1 全过；失败项进 `bt.py add-issue`，能机械修就修，
    无法修/需用户决定则 `need-user` 并标 `blocked`。
 5. 结束：`bt.py set-stage <slug> refine done --done N --total N --unit chunk`。
+
+#### Stage A2 — 公式预取（refine 期间并行，提前准备 LaTeX 公式）
+
+翻译进行期间即可从源 EPUB（`$BOOK_ROOT/src/book.protected.epub`）启动公式预处理；公式位图与语言无关，
+翻译不会改变图片内容/文件名，提前产出 `math/reviewed_map.json` 供 relayout 直接使用。
+
+0. **触发条件**：源书含公式位图（`<math altimg=...>` 或公式 `<img>`）时执行；无位图则记录
+   `math/no_bitmaps.flag` 并在 relayout 记录“零位图路径”，不阻塞翻译。
+1. **提取/切分**（主 agent，可在 translate 运行期间并行）：
+   ```bash
+   "$BOOK_PY" "$REPO/skills/formula-extract-rewrite/scripts/extract_inventory.py" \
+     --epub "$BOOK_ROOT/src/book.protected.epub" --math-dir "$BOOK_ROOT/math" --batch-size 24
+   ```
+   产出 `math/inventory.json`、`math/images/`、`math/tasks/task_NNN.md|json`、contact sheets。
+2. **并行转写**：按批启动 worker subagents（每批一个，`templates/EXTRACTOR_BRIEF.md`，模型
+   `deepseek-flash`，波次 ≤ `max_subagents_per_book`，跨书遵守并发预算；subagent 只写自己的
+   `math/parts/part_NNN.json`）。所有公式 id 覆盖后跑
+   `merge_parts.py --math-dir $BOOK_ROOT/math --strict` → `math/map.json`。
+3. **并行审校**：`split_review.py --math-dir $BOOK_ROOT/math --batch-size 30` 切分，按批启动审校
+   subagent（`templates/REVIEWER_BRIEF.md`，只写 `math/reviews/result_NNN.json`），完成后
+   `merge_review.py --math-dir $BOOK_ROOT/math --strict` → `math/reviewed_map.json` +
+   `math/review_report.md`。门禁：`missing 0`、`fix` 有 `corrected_tex`、`open/reject` 逐条记录。
+4. **与 translate 并行**：公式 subagent 占用独立的 subagent 并发槽，不要挤占 translate 的
+   `--parallel` 连接/预算；两者可同时推进但都写 `bt.py set-stage` 进度（公式用 `--unit formula`），
+   每波 `sleep ≤ 30s` 轮询日志/结果文件；translate 中断续跑不受影响。
+5. **结果落盘备用**：保留 `math/inventory.json`、`math/map.json`、`math/reviewed_map.json`、
+   `math/review_report.md` 与 occurrence 台账（`positions`/式号在 inventory occurrences 中）。
+   若提前处理失败/被中断：不阻塞 refine 门禁，记 `bt.py add-issue`，relayout 阶段回退到
+   `skills/latex-relayout/SKILL.md` Phase 1.5 的原流程重做。
+6. **重入**：`math/reviewed_map.json` 已存在且 `review_report.md` 显示 `missing 0` 时直接复用，
+   不重复跑公式 subagent；源书或图片哈希变化时才重建。
 
 #### Stage B — review（审校）
 
@@ -132,8 +164,14 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
    不复制；字体已在仓库 `fonts/`（可软链/复制到 `$BOOK_ROOT/fonts`）；设置
    `export BOOK_ROOT=<work>/<slug> BOOK_EPUB=<bilingual epub> BOOK_SKILL_DIR=<repo>/skills/latex-relayout`，
    `BOOK_PY` 指向引擎 venv。
-3. Phase 1.5 公式（若有位图公式）：`math_inventory.py inventory/sheets` → 视觉 subagent 每 sheet 一个写
-   `math/part_NNN.json` → `math_merge.py` → `record_provenance.py`（改前）→ `apply` → `verify_provenance.py`。
+3. Phase 1.5 公式（若有位图公式）：**优先复用 Stage A2 预取的 `math/reviewed_map.json`**（校验
+   `review_report.md` 为 `missing 0` 且图片哈希与当前 EPUB 匹配）：
+   `record_provenance.py`（改前）→ 用 `skills/formula-backfill/scripts/backfill_latex.py` 把 tex 中
+   `\inlimg{高度}{图片}` 按 `kind` 回填为 `$…$` / `\[…\]`（先 `--dry-run` 再实写）→
+   `verify_provenance.py`。
+   若预取结果不存在/不完整：回退原流程——`math_inventory.py inventory/sheets` → 视觉 subagent 每 sheet 一个
+   写 `math/part_NNN.json` → `math_merge.py` → `record_provenance.py` → `apply` → `verify_provenance.py`，
+   并把缺失原因记 `bt.py add-issue`。
 4. Phase 2 切片与逐节：`make_slices.py`（必须断言切片数==单元数）→ 每节一个 **worker** subagent
    （`templates/WORKER_BRIEF.md`），每波 ≤64（先数单元：`239=64/64/64/47`），用 `scripts/wave.js`
    （`globalConcurrencyLimit ≤ 128`）；每波后 **latex-builder** 跑 `gate.sh`（在 rex pane 里 `tail -f` 日志
