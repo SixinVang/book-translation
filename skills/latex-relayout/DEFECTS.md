@@ -35,6 +35,8 @@ the detector on sources:
 | **D12** | figure/table caption lost, or two captions for one object | caption pair consumed twice | keep exactly one caption, zh + en |
 | **D13** | `% OPEN(math): file` marker next to a bitmap | the transcriber could not read the tile | resolve the formula (12× upscale, context sentence) and replace the bitmap; only a real non-formula image may stay as a bitmap, and then the marker says why |
 | **D14** | a `notebox` / `tipbox` with nothing between `\begin{…}` and `\end{…}` | the generator consumed the box's only pair as its title, so the body was dropped | restore the zh/en body from the source slice inside the box; the run-in label stays in the title bar only |
+| **D17** | equation number `(3.1)` appears as a separate `zhblock`/`enblock` prose paragraph instead of beside the formula | generator/flatten treated `<span class="equationNumber">` as text | wrap the display formula in `\begin{equation}\tag{3.1}\label{eq:3.1} … \end{equation}` and delete the standalone number paragraph; unnumbered display formulas use `\[…\]` |
+| **D18** | the same display formula appears twice (zh + en) in the bilingual edition | bilingual pair rendered both sides of an `informalEquation` / display math | emit the formula once (prefer original side / display context), drop the duplicate and flattened MathML text; prose paragraphs with inline math stay bilingual |
 
 ## Rules
 

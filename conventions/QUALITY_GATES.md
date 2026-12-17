@@ -35,6 +35,7 @@ Jane Street（23/14 页）三本书的实际运行；未达标即不得进入下
 | 逐节修复 | 每个 `sec*.tex` 有 `issues.md`；`check_defects.py` 单节 `TOTAL 0`（或全部 OPEN 有理由） |
 | 核验 | 每章 3 个只读 reviewer 报告齐；fix 波完成；`build_fixlist` 归因主文件 |
 | 公式 provenance | 公式缺失 0；交叉引用悬空 0（或有 `provenance_allow.json` 说明） |
+| 公式编号/去重 | 有编号公式用 LaTeX 原生 `equation` + `\tag{N.M}`（无 `(N.M)` 散文编号段落）；双语独立公式块只出现一次，含行内公式的散文仍双语 |
 | 构建 | `xelatex` exit 0；`^!` errors 0；`Missing character` 0；`Overfull` 低双位数且 ≤ 8pt（或逐条记录）；`book.toc` 多跑一遍 byte-identical |
 | 白字 | `scan_white_text.py` → 白字页 0 |
 | 字体 | `pdffonts` 无 `PingFangHK`；全部 emb=yes |

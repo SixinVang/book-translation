@@ -172,7 +172,10 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
    `record_provenance.py`（改前）→ 用 `skills/formula-backfill/scripts/backfill_latex.py` 把 tex 中
    `\inlimg{高度}{图片}` 按 `kind` 回填为 `$…$` / `\[…\]`（先 `--dry-run` 再实写）；
    **双语公式只排一次**（同一双语对两侧重复的公式去重，优先原文侧/display，丢弃译文侧重复与扁平
-   MathML 文本）→
+   MathML 文本）；
+   **公式编号必须使用 LaTeX 原生编号**：有编号独立公式用
+   `\begin{equation}\tag{N.M}\label{eq:N.M} … \end{equation}`，无编号用 `\[…\]`，禁止把
+   `(3.1)` 作为单独的 zhblock/enblock 散文段落输出 →
    `verify_provenance.py`。
    若预取结果不存在/不完整：回退原流程——`math_inventory.py inventory/sheets` → 视觉 subagent 每 sheet 一个
    写 `math/part_NNN.json` → `math_merge.py` → `record_provenance.py` → `apply` → `verify_provenance.py`，

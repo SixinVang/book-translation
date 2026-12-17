@@ -74,6 +74,11 @@ cp -R "$BOOK_ROOT/tex" "$BOOK_ROOT/tex.baseline" 2>/dev/null || true
   --positions "$BOOK_ROOT/math/backfill_positions.jsonl"
 ```
 
+**公式编号规则（必须）**：有编号的独立公式必须回填进 LaTeX 原生公式环境
+`\begin{equation}\tag{N.M}\label{eq:N.M} … \end{equation}`（编号由 `\tag` 生成、位置由 LaTeX 排在右侧），
+无编号公式用 `\[…\]`；**禁止**把 `(3.1)` 作为单独的 `zhblock`/`enblock` 散文段落输出。
+回填脚本遇到 `\begin{equation}` / `\[…\]` 内的 `\inlimg` 时直接插入纯 LaTeX 内容，不再包 `$…$`/`\[…\]`。
+
 **双语不重复规则（仅独立公式块）**：双语版中独立公式/`informalEquation` 只保留一处。生成器/worker 在
 同一双语对中遇到两侧引用同一公式位图时，只输出一次真实 LaTeX（优先原文侧 `<math>`/display 上下文），
 丢弃译文侧重复副本与扁平 MathML 文本；回填时若发现同一 `\inlimg`/同一 image 在同一双语对内连续出现

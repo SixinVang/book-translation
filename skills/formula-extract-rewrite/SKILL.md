@@ -83,6 +83,10 @@ export BOOK_EPUB="$BOOK_ROOT/src/book.zh-bilingual.reviewed.clean.epub"   # 按�
 }
 ```
 
+**公式编号**：编号属于排版信息（不写进 `tex`）；`occurrences`/`id` 保留源 `eqX.Y`/`equationNumber`，
+重排阶段由 LaTeX 公式环境原生编号（`\begin{equation}\tag{N.M}\label{eq:N.M}…\end{equation}`），
+不要把 `(N.M)` 当成正文散文搬运。
+
 `kind` 取值：
 - `inline`：行内公式（用 `$…$` 回填）；`display`：独立公式（用 `\[…\]`）；
 - `text`：其实是正文/标签位图（不应当作公式，如纯文字图）；
