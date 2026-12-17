@@ -1,0 +1,574 @@
+/**
+ * Form Manager - Form configuration and settings management
+ *
+ * Handles form state, custom language toggles, advanced settings,
+ * default configuration loading, and form reset functionality.
+ */
+
+import { StateManager } from '../core/state-manager.js';
+import { ApiClient } from '../core/api-client.js';
+import { DomHelpers } from './dom-helpers.js';
+import { MessageLogger } from './message-logger.js';
+import { ApiKeyUtils } from '../utils/api-key-utils.js';
+import { TranslationTracker } from '../translation/translation-tracker.js';
+import { SettingsManager } from '../core/settings-manager.js';
+import { t } from '../i18n/i18n.js';
+
+/**
+ * Set default language in select/input
+ * @param {string} selectId - Select element ID
+ * @param {string} customInputId - Custom input element ID
+ * @param {string} defaultLanguage - Default language value
+ * @param {boolean} [forceOverwrite=false] - If true, overwrite even if "Other" is selected with a value
+ */
+function setDefaultLanguage(selectId, customInputId, defaultLanguage, forceOverwrite = false) {
+    const select = DomHelpers.getElement(selectId);
+    const customInput = DomHelpers.getElement(customInputId);
+    const containerId = customInputId + 'Container';
+    const container = DomHelpers.getElement(containerId);
+
+    if (!select || !customInput) return;
+
+    // Don't overwrite if "Other" is already selected with a custom value (restored from file)
+    // This preserves custom languages across page reloads
+    if (!forceOverwrite && select.value === 'Other' && customInput.value.trim()) {
+        // Keep the existing "Other" selection and show the container
+        if (container) container.style.display = 'block';
+        return;
+    }
+
+    // Check if the default language is in the dropdown options (excluding "Other")
+    let languageFound = false;
+    for (let option of select.options) {
+        // Skip "Other" option - we only want to match actual language values
+        if (option.value === 'Other') continue;
+
+        if (option.value.toLowerCase() === defaultLanguage.toLowerCase()) {
+            select.value = option.value;
+            languageFound = true;
+            if (container) container.style.display = 'none';
+            break;
+        }
+    }
+
+    // If language not found in dropdown, use "Other" and set custom input
+    if (!languageFound) {
+        select.value = 'Other';
+        customInput.value = defaultLanguage;
+        // Show the container (not just the input)
+        if (container) container.style.display = 'block';
+    }
+}
+
+export const FormManager = {
+    /**
+     * Initialize form manager
+     */
+    initialize() {
+        this.setupEventListeners();
+        this.loadDefaultConfig();
+        this.loadCustomInstructions();
+
+        // The Styles tab (style-manager.js) owns the Custom_Instructions
+        // CRUD flows; it never writes to #customInstructionSelect directly,
+        // it only signals that the on-disk list changed so this dropdown
+        // stays in sync without a page reload.
+        window.addEventListener('customInstructionsChanged', () => this.loadCustomInstructions());
+    },
+
+    /**
+     * Set up event listeners for form elements
+     */
+    setupEventListeners() {
+        // Source language change
+        const sourceLang = DomHelpers.getElement('sourceLang');
+        if (sourceLang) {
+            sourceLang.addEventListener('change', (e) => {
+                this.checkCustomSourceLanguage(e.target);
+            });
+        }
+
+        // Target language change
+        const targetLang = DomHelpers.getElement('targetLang');
+        if (targetLang) {
+            targetLang.addEventListener('change', (e) => {
+                this.checkCustomTargetLanguage(e.target);
+            });
+        }
+
+        // TTS enabled checkbox
+        const ttsEnabled = DomHelpers.getElement('ttsEnabled');
+        if (ttsEnabled) {
+            ttsEnabled.addEventListener('change', (e) => {
+                this.handleTtsToggle(e.target.checked);
+            });
+        }
+
+        // Custom instructions refresh button
+        const refreshCustomInstructionsBtn = DomHelpers.getElement('refreshCustomInstructionsBtn');
+        if (refreshCustomInstructionsBtn) {
+            refreshCustomInstructionsBtn.addEventListener('click', () => {
+                this.loadCustomInstructions();
+            });
+        }
+
+        // Custom instructions manage button — jumps to the Styles tab, which owns
+        // the Custom_Instructions CRUD flows. Mirrors #glossaryManageBtn, which
+        // does the same for the Glossaries tab (glossary/glossary-dropdown.js).
+        const customInstructionsManageBtn = DomHelpers.getElement('customInstructionsManageBtn');
+        if (customInstructionsManageBtn) {
+            customInstructionsManageBtn.addEventListener('click', () => {
+                // Global rather than imported, like the template's tab
+                // buttons: switchTopTab lives in ui/tab-router.js.
+                if (typeof window.switchTopTab === 'function') {
+                    window.switchTopTab('styles');
+                }
+            });
+        }
+
+        // Reset button
+        const resetBtn = DomHelpers.getElement('resetBtn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                this.resetForm();
+            });
+        }
+
+        // Endpoint change listeners - detect manual modifications
+        const apiEndpoint = DomHelpers.getElement('apiEndpoint');
+        if (apiEndpoint) {
+            apiEndpoint.addEventListener('change', () => {
+                SettingsManager.markEndpointCustomized('ollama');
+                console.log('[FormManager] Ollama endpoint customized by user');
+            });
+        }
+
+        const openaiEndpoint = DomHelpers.getElement('openaiEndpoint');
+        if (openaiEndpoint) {
+            openaiEndpoint.addEventListener('change', () => {
+                SettingsManager.markEndpointCustomized('openai');
+                console.log('[FormManager] OpenAI endpoint customized by user');
+            });
+        }
+
+        // Reset endpoint to server default buttons
+        const resetApiEndpointBtn = DomHelpers.getElement('resetApiEndpointBtn');
+        if (resetApiEndpointBtn) {
+            resetApiEndpointBtn.addEventListener('click', () => {
+                const config = StateManager.getState('ui.defaultConfig');
+                const serverEndpoint = config?.ollama_api_endpoint || config?.api_endpoint;
+                if (serverEndpoint) {
+                    SettingsManager.resetEndpointToServerDefault('ollama', serverEndpoint);
+                }
+            });
+        }
+
+        const resetOpenaiEndpointBtn = DomHelpers.getElement('resetOpenaiEndpointBtn');
+        if (resetOpenaiEndpointBtn) {
+            resetOpenaiEndpointBtn.addEventListener('click', () => {
+                const config = StateManager.getState('ui.defaultConfig');
+                const serverEndpoint = config?.openai_api_endpoint;
+                if (serverEndpoint) {
+                    SettingsManager.resetEndpointToServerDefault('openai', serverEndpoint);
+                }
+            });
+        }
+    },
+
+    /**
+     * Check if custom source language input should be shown
+     * @param {HTMLSelectElement} selectElement - Source language select element
+     */
+    checkCustomSourceLanguage(selectElement) {
+        const container = DomHelpers.getElement('customSourceLangContainer');
+        const customLangInput = DomHelpers.getElement('customSourceLang');
+        if (!container || !customLangInput) return;
+
+        if (selectElement.value === 'Other') {
+            container.style.display = 'block';
+            customLangInput.focus();
+        } else {
+            container.style.display = 'none';
+        }
+    },
+
+    /**
+     * Check if custom target language input should be shown
+     * @param {HTMLSelectElement} selectElement - Target language select element
+     */
+    checkCustomTargetLanguage(selectElement) {
+        const container = DomHelpers.getElement('customTargetLangContainer');
+        const customLangInput = DomHelpers.getElement('customTargetLang');
+        if (!container || !customLangInput) return;
+
+        if (selectElement.value === 'Other') {
+            container.style.display = 'block';
+            customLangInput.focus();
+        } else {
+            container.style.display = 'none';
+        }
+    },
+
+
+    /**
+     * Toggle settings options panel
+     */
+    toggleSettingsOptions() {
+        const section = DomHelpers.getElement('settingsOptionsSection');
+        const icon = DomHelpers.getElement('settingsOptionsIcon');
+
+        if (!section || !icon) return;
+
+        const isHidden = section.classList.toggle('hidden');
+        icon.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+
+        // Update state
+        StateManager.setState('ui.isSettingsOptionsOpen', !isHidden);
+    },
+
+    /**
+     * Toggle activity log panel
+     */
+    toggleActivityLog() {
+        const section = DomHelpers.getElement('activityLogSection');
+        const icon = DomHelpers.getElement('activityLogIcon');
+
+        if (!section || !icon) return;
+
+        const isHidden = section.classList.toggle('hidden');
+        icon.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+
+        // Update state
+        StateManager.setState('ui.isActivityLogOpen', !isHidden);
+    },
+
+    /**
+     * Handle TTS toggle
+     * @param {boolean} isChecked - Whether TTS is enabled
+     */
+    handleTtsToggle(isChecked) {
+        const ttsOptions = DomHelpers.getElement('ttsOptions');
+
+        if (ttsOptions) {
+            if (isChecked) {
+                ttsOptions.style.display = 'block';
+            } else {
+                ttsOptions.style.display = 'none';
+            }
+        }
+
+        // Dispatch event for other components
+        window.dispatchEvent(new CustomEvent('ttsChanged', { detail: { enabled: isChecked } }));
+    },
+
+
+    /**
+     * Load default configuration from server
+     */
+    async loadDefaultConfig() {
+        try {
+            const config = await ApiClient.getConfig();
+
+            // Store config in state first so other modules can access it
+            StateManager.setState('ui.defaultConfig', config);
+
+            // Set target language from server config if available
+            // This fixes GitHub issue #108: DEFAULT_TARGET_LANGUAGE was ignored
+            // Only override if server has a default target language configured
+            if (config.default_target_language && config.default_target_language.trim()) {
+                console.log('[FormManager] Applying DEFAULT_TARGET_LANGUAGE from server:', config.default_target_language);
+                setDefaultLanguage('targetLang', 'customTargetLang', config.default_target_language);
+            } else {
+                console.log('[FormManager] No DEFAULT_TARGET_LANGUAGE from server, keeping current value');
+            }
+
+            // Set source language from server config if available
+            const sourceLanguage = config.default_source_language && config.default_source_language.trim()
+                ? config.default_source_language
+                : '';  // Empty = auto-detect from file
+            setDefaultLanguage('sourceLang', 'customSourceLang', sourceLanguage)
+
+            // Set provider-specific API endpoints with smart merge:
+            // - If user has customized endpoint, keep it and show badge
+            // - Otherwise use server default (.env)
+            // Ollama endpoint (for Ollama provider)
+            const ollamaEndpoint = config.ollama_api_endpoint || config.api_endpoint;
+            if (ollamaEndpoint) {
+                const prefs = SettingsManager.getLocalPreferences();
+                // Check if user has a customized endpoint
+                if (prefs.apiEndpointCustomized && prefs.lastApiEndpoint) {
+                    // User customized - keep their value but show badge
+                    SettingsManager.updateEndpointBadge('ollama', true);
+                    console.log('[FormManager] Using customized Ollama endpoint:', prefs.lastApiEndpoint);
+                } else {
+                    // Use server default
+                    DomHelpers.setValue('apiEndpoint', ollamaEndpoint);
+                }
+            }
+            
+            // OpenAI endpoint (for OpenAI-compatible providers like OpenAI, LM Studio)
+            if (config.openai_api_endpoint) {
+                const prefs = SettingsManager.getLocalPreferences();
+                // Check if user has a customized endpoint
+                if (prefs.openaiEndpointCustomized && prefs.lastOpenaiEndpoint) {
+                    // User customized - keep their value but show badge
+                    SettingsManager.updateEndpointBadge('openai', true);
+                    console.log('[FormManager] Using customized OpenAI endpoint:', prefs.lastOpenaiEndpoint);
+                } else {
+                    // Use server default
+                    DomHelpers.setValue('openaiEndpoint', config.openai_api_endpoint);
+                }
+            }
+            
+            // Output filename pattern (naming convention)
+            if (config.output_filename_pattern) {
+                DomHelpers.setValue('outputFilenamePattern', config.output_filename_pattern);
+            }
+
+            // Disable auto-pause on rate limit (runtime behavior default)
+            if (typeof config.disable_auto_pause === 'boolean') {
+                const disableAutoPauseCheckbox = DomHelpers.getElement('disableAutoPause');
+                if (disableAutoPauseCheckbox) {
+                    disableAutoPauseCheckbox.checked = config.disable_auto_pause;
+                }
+            }
+
+            // Failure report default (issue #232)
+            if (typeof config.write_failure_report === 'boolean') {
+                const failureReportCheckbox = DomHelpers.getElement('failureReport');
+                if (failureReportCheckbox) {
+                    failureReportCheckbox.checked = config.write_failure_report;
+                }
+            }
+
+            // Parallel requests default (seeds the input; per-job request overrides it)
+            if (config.parallel_translations) {
+                const parallelWorkersInput = DomHelpers.getElement('parallelWorkers');
+                if (parallelWorkersInput) {
+                    parallelWorkersInput.value = String(config.parallel_translations);
+                }
+                if (config.max_parallel_translations) {
+                    const pwEl = DomHelpers.getElement('parallelWorkers');
+                    if (pwEl) pwEl.max = String(config.max_parallel_translations);
+                }
+            }
+
+            // Chunker budget (seeds the input; saved back to .env on Save)
+            if (config.max_tokens_per_chunk) {
+                const maxTokensInput = DomHelpers.getElement('maxTokensPerChunk');
+                if (maxTokensInput) {
+                    maxTokensInput.value = String(config.max_tokens_per_chunk);
+                }
+            }
+
+            // Webhook notifications — populate fields from .env
+            if ('notify_webhook_url' in config) {
+                DomHelpers.setValue('notifyWebhookUrl', config.notify_webhook_url || '');
+            }
+            if (config.notify_webhook_method) {
+                DomHelpers.setValue('notifyWebhookMethod', config.notify_webhook_method);
+            }
+            if ('notify_webhook_headers' in config) {
+                DomHelpers.setValue('notifyWebhookHeaders', config.notify_webhook_headers || '');
+            }
+            if ('notify_webhook_payload' in config) {
+                DomHelpers.setValue('notifyWebhookPayload', config.notify_webhook_payload || '');
+            }
+            const setCheckbox = (id, value) => {
+                if (typeof value === 'boolean') {
+                    const cb = DomHelpers.getElement(id);
+                    if (cb) cb.checked = value;
+                }
+            };
+            setCheckbox('notifyOnSuccess', config.notify_on_success);
+            setCheckbox('notifyOnFailure', config.notify_on_failure);
+            setCheckbox('notifyOnInterruption', config.notify_on_interruption);
+            if (typeof config.notify_timeout_seconds === 'number') {
+                DomHelpers.setValue('notifyTimeoutSeconds', String(config.notify_timeout_seconds));
+            }
+            const notifyBadge = DomHelpers.getElement('notifyStatusBadge');
+            if (notifyBadge) {
+                notifyBadge.style.display = config.notify_configured ? 'inline-block' : 'none';
+            }
+
+            // Handle API keys - show indicator if configured in .env, otherwise keep placeholder
+            ApiKeyUtils.setupField('geminiApiKey', config.gemini_api_key_configured, config.gemini_api_key, config.gemini_api_key_count);
+            ApiKeyUtils.setupField('openaiApiKey', config.openai_api_key_configured, config.openai_api_key, config.openai_api_key_count);
+            ApiKeyUtils.setupField('openrouterApiKey', config.openrouter_api_key_configured, config.openrouter_api_key, config.openrouter_api_key_count);
+            ApiKeyUtils.setupField('mistralApiKey', config.mistral_api_key_configured, config.mistral_api_key, config.mistral_api_key_count);
+            ApiKeyUtils.setupField('deepseekApiKey', config.deepseek_api_key_configured, config.deepseek_api_key, config.deepseek_api_key_count);
+            ApiKeyUtils.setupField('poeApiKey', config.poe_api_key_configured, config.poe_api_key, config.poe_api_key_count);
+            ApiKeyUtils.setupField('nimApiKey', config.nim_api_key_configured, config.nim_api_key, config.nim_api_key_count);
+
+            // After loading defaults, dispatch event to notify other modules
+            console.log('[FormManager] Default config loaded, dispatching event');
+            window.dispatchEvent(new CustomEvent('defaultConfigLoaded'));
+
+        } catch (error) {
+            console.error('[FormManager] Failed to load default configuration:', error);
+            MessageLogger.showMessage(t('settings:default_config_load_failed'), 'warning');
+            // Still dispatch event even on error so other modules aren't blocked
+            console.log('[FormManager] Dispatching defaultConfigLoaded event despite error');
+            window.dispatchEvent(new CustomEvent('defaultConfigLoaded'));
+        }
+    },
+
+    /**
+     * Load available custom instruction files
+     */
+    async loadCustomInstructions() {
+        try {
+            console.log('[CustomInstructions] Loading custom instructions...');
+            const data = await ApiClient.getCustomInstructions();
+            console.log('[CustomInstructions] Data received:', data);
+
+            const select = DomHelpers.getElement('customInstructionSelect');
+            if (!select) {
+                console.warn('[CustomInstructions] Select element not found!');
+                return;
+            }
+
+            // Save current value before resetting dropdown
+            const currentValue = select.value;
+
+            // Reset dropdown to default
+            select.innerHTML = `<option value="" data-i18n="settings:select_none">${t('settings:select_none')}</option>` +
+                `<option value="__auto__" data-i18n="settings:style_auto_option">${t('settings:style_auto_option')}</option>`;
+
+            // Populate dropdown with available files
+            if (data.files && data.files.length > 0) {
+                console.log('[CustomInstructions] Adding', data.files.length, 'files to dropdown');
+                data.files.forEach(file => {
+                    const option = document.createElement('option');
+                    option.value = file.filename;
+                    option.textContent = file.display_name;
+                    select.appendChild(option);
+                    console.log('[CustomInstructions] Added option:', file.display_name);
+                });
+            } else {
+                console.warn('[CustomInstructions] No files found in response');
+            }
+
+            // Restore previously selected value if it still exists in the list
+            if (currentValue) {
+                // Check if the value exists in options
+                let found = false;
+                for (let option of select.options) {
+                    if (option.value === currentValue) {
+                        select.value = currentValue;
+                        found = true;
+                        console.log('[CustomInstructions] Restored selection:', currentValue);
+                        break;
+                    }
+                }
+                if (!found) {
+                    console.warn('[CustomInstructions] Previously selected file not found:', currentValue);
+                }
+            }
+
+            // Dispatch event to notify that custom instructions are loaded
+            // This allows SettingsManager to restore the saved value
+            window.__customInstructionsLoaded = true;
+            window.dispatchEvent(new CustomEvent('customInstructionsLoaded'));
+        } catch (error) {
+            console.error('[CustomInstructions] Error loading custom instructions:', error);
+            // Graceful degradation - dropdown will only show "None" option
+            // Still dispatch event even on error
+            window.__customInstructionsLoaded = true;
+            window.dispatchEvent(new CustomEvent('customInstructionsLoaded'));
+        }
+    },
+
+    /**
+     * Reset form to default state
+     */
+    async resetForm() {
+        // Get current files to process
+        const filesToProcess = StateManager.getState('files.toProcess');
+        const currentJob = StateManager.getState('translation.currentJob');
+        const isBatchActive = StateManager.getState('translation.isBatchActive');
+
+        // First, interrupt current translation if active
+        if (currentJob && currentJob.translationId && isBatchActive) {
+            MessageLogger.addLog(t('translation:interrupt_before_clear_log'));
+            try {
+                await ApiClient.interruptTranslation(currentJob.translationId);
+            } catch {
+                // Interrupt failed
+            }
+        }
+
+        // Collect file paths to delete from server
+        const uploadedFilePaths = filesToProcess
+            .filter(file => file.filePath)
+            .map(file => file.filePath);
+
+        // Clear client-side state
+        StateManager.setState('files.toProcess', []);
+        StateManager.setState('translation.currentJob', null);
+        StateManager.setState('translation.isBatchActive', false);
+
+        // Clear saved translation state from localStorage
+        if (TranslationTracker && TranslationTracker.clearTranslationState) {
+            TranslationTracker.clearTranslationState();
+        }
+
+        // Reset file input
+        DomHelpers.setValue('fileInput', '');
+
+        // Hide progress section
+        DomHelpers.hide('progressSection');
+
+        // Reset buttons
+        DomHelpers.setText('translateBtn', t('translation:start_batch_with_icon'));
+        DomHelpers.setDisabled('translateBtn', true);
+        DomHelpers.hide('interruptBtn');
+        DomHelpers.setDisabled('interruptBtn', false);
+
+        // Reset language selectors
+        const sourceContainer = DomHelpers.getElement('customSourceLangContainer');
+        const targetContainer = DomHelpers.getElement('customTargetLangContainer');
+        if (sourceContainer) sourceContainer.style.display = 'none';
+        if (targetContainer) targetContainer.style.display = 'none';
+        DomHelpers.getElement('sourceLang').selectedIndex = 0;
+        DomHelpers.getElement('targetLang').selectedIndex = 0;
+
+        // Reset stats and progress
+        DomHelpers.show('statsGrid');
+        this.updateProgress(0);
+        MessageLogger.showMessage('', '');
+
+        // Delete uploaded files from server
+        if (uploadedFilePaths.length > 0) {
+            MessageLogger.addLog(t('translation:delete_uploaded_log', { count: uploadedFilePaths.length }));
+            try {
+                const result = await ApiClient.clearUploads(uploadedFilePaths);
+
+                MessageLogger.addLog(t('translation:delete_uploaded_success_log', { count: result.total_deleted }));
+                if (result.failed && result.failed.length > 0) {
+                    MessageLogger.addLog(t('translation:delete_uploaded_failed_log', { count: result.failed.length }));
+                }
+            } catch {
+                MessageLogger.addLog(t('translation:delete_uploaded_error_log'));
+            }
+        }
+
+        MessageLogger.addLog(t('translation:form_reset_log'));
+
+        // Trigger UI update
+        window.dispatchEvent(new CustomEvent('formReset'));
+    },
+
+    /**
+     * Update progress bar
+     * @param {number} percent - Progress percentage (0-100)
+     */
+    updateProgress(percent) {
+        const progressBar = DomHelpers.getElement('progressBar');
+        if (!progressBar) return;
+
+        progressBar.style.width = percent + '%';
+        DomHelpers.setText(progressBar, Math.round(percent) + '%');
+    },
+
+};

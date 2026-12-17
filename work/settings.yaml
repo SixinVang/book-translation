@@ -1,0 +1,35 @@
+# book-translation 全局设置（orchestrator 与各 skill 读取；单书可在 inputs/<book>.yaml 覆盖）
+# 硬规则：只允许 flash 模型（deepseek-flash / deepseek-v4-flash 等 flash 系），禁止 deepseek-pro / deepseek-v4-pro。
+models:
+  translate: deepseek-flash        # translate.py -m
+  review: deepseek-flash           # review_translation.py reviewer
+  planner: deepseek-flash          # 规划 subagent
+  worker: deepseek-flash           # 执行 subagent
+  verifier: deepseek-flash         # 只读核验 subagent
+  latex_builder: deepseek-flash    # LaTeX 执行 subagent
+  forbidden:
+    - deepseek-pro
+    - deepseek-v4-pro
+
+concurrency:
+  max_active_books: 2              # 同时处于执行阶段的书数，其余排队
+  max_subagents_per_book: 64       # 每波 subagent 上限（先数单元再切波）
+  global_max_subagents: 128        # 跨书 subagent 总上限（pi workflow globalConcurrencyLimit）
+  translate_parallel_per_book: 64  # translate.py --parallel
+  global_translate_parallel: 96    # 跨书合计（bt-budget.sh translate）
+  review_parallel_per_book: 64     # REVIEW_CONCURRENCY_DEEPSEEK
+  global_review_parallel: 96       # 跨书合计（bt-budget.sh review）
+  max_retries: 2                   # subagent 失败重派次数
+  build_timeout_seconds: 1200      # xelatex timeout
+  max_sleep_seconds: 30            # 任何 agent / 脚本单次 sleep 上限
+  build_passes: 3                  # 最终构建遍数（中间遍 -draftmode）
+
+runtime:
+  tmp_root: /tmp/book-translation  # 可由 BOOK_TMP_ROOT 覆盖
+  rex_long_command_threshold_seconds: 30
+  progress_update_triggers: [stage_change, wave_start, wave_end, blocked, delivered]
+
+throughput_baselines:              # 用于无样本时估 ETA（单位见 key）
+  translate_chunks_per_minute: 150
+  review_passages_per_minute: 275
+  relayout_sections_per_minute: 12

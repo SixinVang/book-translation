@@ -1,0 +1,122 @@
+---
+name: book-review
+description: >-
+  Cross-model review (审校) of a finished bilingual EPUB or aligned source/translation
+  pair: run scripts/review_translation.py (deterministic issue classification, journal
+  resume, issues.json/term_drift/fix_terms), locate issues in the book, apply
+  term/TOC/sentence fixes with the translate.py --fix-terms chain plus audit scripts, and
+  run read-only audit lanes (TOC, figures, code, tables, untranslated, white text) with
+  evidence and P1/P2/P3 grading. Use as the review stage between refine and relayout.
+---
+
+# book-review（审校）
+
+对精翻后的**双语 EPUB** 做跨模型评审 → 定位 → 修复 → 复核，并运行只读专项审计 lane。
+引擎侧脚本同步自 `engine/TranslateBooksWithLLMs/scripts/`（本 skill 的 `scripts/` 是副本 + 路径适配）。
+
+## 前置环境
+
+```bash
+REPO=/Users/shixinwang/workspace/book-translation
+export BOOK_ROOT="$REPO/work/<slug>"
+export BOOK_PY="$REPO/engine/TranslateBooksWithLLMs/.venv/bin/python"
+export BOOK_ENV_FILE="$REPO/engine/TranslateBooksWithLLMs/.env"
+eval "$(bash "$REPO/bin/book-tmp.sh" env <slug>)"
+export BOOK_SRC_EPUB="$BOOK_ROOT/src/book.src.epub"
+```
+
+- 模型硬规则：**只用 flash**（`REVIEW_DEEPSEEK_MODEL=deepseek-flash`、`REVIEW_DEEPSEEK_REASONING_EFFORT=high`）；
+  GLM reviewer 仅在用户显式提供 key 时可选，不能替代 flash，更不得用 deepseek-pro。
+- 并发：`N=$(bash "$REPO/bin/bt-budget.sh" acquire review 64 96)`，
+  `REVIEW_CONCURRENCY_DEEPSEEK="$N" REVIEW_CONCURRENCY_GLM=4`（GLM 若使用，默认 4 避免 429）；结束 `release`。
+- `.env` 键（在 `engine/.env`，不打印值）：`REVIEW_DEEPSEEK_MODEL`、`REVIEW_DEEPSEEK_REASONING_EFFORT`、
+  `REVIEW_MAX_TOKENS`、`DEEPSEEK_API_KEY`；可选 `ZAI_API_KEY`/`ZAI_CODING_CN_API_KEY`/`ZAI_ENDPOINT`/`ZAI_MODEL`。
+- 长命令（全量 review）开 rex pane；`sleep ≤ 30s` 轮询输出/日志；日志写 `work/<slug>/logs/review*.log`。
+
+## 1. 跨模型评审
+
+### 1a. 输入形态
+
+- **EPUB**（推荐）：`--bilingual-epub <epub>`，脚本按 DOM 找 `bilingual-original` /
+  `bilingual-translation`（覆盖 `<li>`/`<td>` 内的对），连续块按 `--passage-chars 1800` 归组为一个评审单元。
+- **对齐文本/JSON**：`--source en.txt|json --translation zh.txt|json`。Markdown 书用
+  `"$BOOK_PY" "$REPO/skills/book-review/scripts/make_review_dump.py"` 生成
+  `work/<slug>/out/{en,zh}.json`（只审段落/列表项散文，公式降级为纯文本）。
+
+### 1b. 运行
+
+```bash
+mkdir -p "$BOOK_ROOT/out/review" "$BOOK_ROOT/logs"
+"$BOOK_PY" "$REPO/skills/book-review/scripts/review_translation.py" \
+  --bilingual-epub "$BOOK_ROOT/src/book.zh-bilingual.filled.epub" \
+  --out "$BOOK_ROOT/out/review" \
+  --reviewer deepseek \
+  2>&1 | tee "$BOOK_ROOT/logs/review.log"
+# 小样本自测： --limit 6 --out "$BOOK_ROOT/out/review-smoke"； --self-test
+```
+
+- 产物：`report.md`（人读，按 issue/no quote 分组）、`issues.json`（机读）、`calls.jsonl`（journal，可中断续跑：
+  只认 `status==ok` 为已完成）。重跑同一 `--out` 会跳过已完成调用。
+- `issues.json` 关键字段：`issues[]`（`pair_id, issue_type, severity, source_quote, translation_quote,
+  explanation, suggested_fix, reviewers[], confidence`）、`term_drift[]`（确定性：`中文（English）` 括号注
+  按英文术语分组，报告一词多译）、`fix_terms[]`（high + suggested_fix 时生成 `{wrong, correct}`）。
+- `issue_type`：`omission/addition/semantic_shift/terminology/number_or_unit/referent/word_order/
+  punctuation/register/untranslated`；`severity`：`critical/major/minor`；双 reviewer 同 quote 一致为 `high`。
+- 模型/并发/耗时参考：806 passages、deepseek-flash effort=high、并发 64、175s。
+
+## 2. 消费 issues（修复链）
+
+```bash
+# (1) 定位：只读生成逐章清单（带源码位置/是否逐字命中）
+"$BOOK_PY" "$REPO/skills/book-review/scripts/term_locator.py" \
+  --bilingual-epub "$CUR_EPUB" --issues "$BOOK_ROOT/out/review/issues.json" \
+  --out "$BOOK_ROOT/out/review/term_locator.md" \
+  --types terminology,untranslated --confidence high
+
+# (2) 确定性词替换（literal，不调 LLM；规则格式见 term_locator 输出/fix_terms）
+cd "$REPO/engine/TranslateBooksWithLLMs"
+"$BOOK_PY" translate.py -i "$CUR_EPUB" -o "$NEXT_EPUB" --fix-terms "$RULES" --fix-terms-mode literal -tl "$TL"
+
+# (3) 目录标签补译（仅补译目录里仍是源语言的 <li><a> 文本；唯一需要 LLM 的一步）
+"$BOOK_PY" "$REPO/skills/book-review/scripts/fix_toc_labels.py" -i "$LITERAL_EPUB" -o "$NEXT_EPUB"
+
+# (4) LLM 审计 literal 替换结果（逐句复核，输出新规则文件）
+"$BOOK_PY" "$REPO/skills/book-review/scripts/audit_fixes.py" --epub "$NEXT_EPUB" \
+  --audit-terms "<替换后的词>" --out-dir "$BOOK_ROOT/out/review/audit"
+
+# (5) smart 模式改命中句 + 句子级补漏
+"$BOOK_PY" translate.py -i "$NEXT_EPUB" -o "$SMART_EPUB" --fix-terms "$RULES2" --fix-terms-mode smart -tl "$TL"
+"$BOOK_PY" "$REPO/skills/book-review/scripts/apply_sentence_fixes.py" \
+  -i "$SMART_EPUB" -o "$FINAL_EPUB" --rules "$RULES2"
+```
+
+- `term_drift`：逐条决定——改词表（重新译或后续 `--fix-terms`）/ 接受并记录到 state 的 issue。
+- 所有修复都写新文件（`book.zh-bilingual.reviewed.epub` 等），保留上一版本可回溯；修复完重跑小样本 review
+  （`--limit 10` 或 ≥10%）确认无新 high-confidence。
+- **术语表快照陷阱**：翻译运行中/resume 改 glossary 不生效；修复要么新建 job，要么走上面的 `--fix-terms` 链。
+
+## 3. 只读专项审计 lane（subagents）
+
+按维度各派一个**只读** subagent（或按需拆成多 lane，64 并发以内；跨书总 subagent ≤128，经
+`conventions/RUNTIME_RULES.md` 预算）：
+`toc / figures / code / tables / untranslated / white-text`（`white-text` 用 `scan_white_text.py` 扫 PDF）。
+
+- brief 模板：`templates/AUDIT_BRIEF.md`（只读；每条发现必须带证据：unit 文件+行 / EPUB 文件+引文 /
+  PDF 页码+引文；按 P1 读者可见损坏 / P2 内容或版式错误 / P3 外观分级；**先写报告再继续测量**，
+  防止中断丢失结论；不确定就写不确定，不猜）。
+- 检查工具：`scripts/epub_mirror_scan.py`（未译/无镜像块）、`scripts/epub_heading_scan.py`（未译标题）、
+  `scripts/analyze_book.py`（LaTeX 单元里仍有英文正文的块，`$BOOK_TMP/book.txt`）、
+  `scripts/render_untranslated_md.py`（汇总成 `audit/untranslated.md`）。
+- 报告落盘 `work/<slug>/audit/*.md`；发现的修复项进修复链或记 state issue。
+
+## 4. 阶段门禁（详见 conventions/QUALITY_GATES.md 阶段 2）
+
+- 评审 `calls.jsonl`：`status==ok` 覆盖全部 passages；失败 0（或已重试并记录）。
+- `report.md`、`issues.json`、`term_drift` 已逐条处理（修复或明确否决+理由）。
+- 修复后抽样复核通过；审计 lane 报告齐全且每条带证据。
+- 更新 `bin/bt.py set-stage <slug> review done ...`。
+
+## 禁止
+
+- subagent 不得写文件（除自己的报告）、不得开 rex、不得跑 LaTeX；修复由主 agent 或 worker 按序写新 EPUB。
+- 不直接修改 `work/<slug>/src/book.zh-bilingual.restored.epub`（保留原始 restored 版本，修复产出新文件名）。

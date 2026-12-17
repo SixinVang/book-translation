@@ -1,0 +1,1 @@
+835795cd9e6a12a4fbe652c6a154997d98692cd3 chore(release): bump version to 1.7.2

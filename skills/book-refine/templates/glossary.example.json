@@ -1,0 +1,702 @@
+{
+ "name": "Lustre 2.x Operations Manual (EN -> ZH)",
+ "source_lang": "English",
+ "target_lang": "Chinese",
+ "terms": [
+  {
+   "source": "Lustre file system|Lustre file systems",
+   "target": "Lustre 文件系统",
+   "category": "other"
+  },
+  {
+   "source": "management server|management servers|MGS",
+   "target": "管理服务器",
+   "category": "other"
+  },
+  {
+   "source": "management target|management targets|MGT",
+   "target": "管理目标",
+   "category": "other"
+  },
+  {
+   "source": "metadata server|metadata servers|MDS",
+   "target": "元数据服务器",
+   "category": "other"
+  },
+  {
+   "source": "metadata target|metadata targets|MDT",
+   "target": "元数据目标",
+   "category": "other"
+  },
+  {
+   "source": "object storage server|object storage servers|OSS",
+   "target": "对象存储服务器",
+   "category": "other"
+  },
+  {
+   "source": "object storage target|object storage targets|OST",
+   "target": "对象存储目标",
+   "category": "other"
+  },
+  {
+   "source": "object storage",
+   "target": "对象存储",
+   "category": "other"
+  },
+  {
+   "source": "Lustre client|Lustre clients",
+   "target": "Lustre 客户端",
+   "category": "other"
+  },
+  {
+   "source": "server node|server nodes",
+   "target": "服务器节点",
+   "category": "other"
+  },
+  {
+   "source": "target|targets",
+   "target": "目标",
+   "category": "other"
+  },
+  {
+   "source": "failover",
+   "target": "故障切换",
+   "category": "other"
+  },
+  {
+   "source": "failback",
+   "target": "故障回切",
+   "category": "other"
+  },
+  {
+   "source": "failnode",
+   "target": "故障节点",
+   "category": "other"
+  },
+  {
+   "source": "failout OST|failout",
+   "target": "故障退出 OST",
+   "category": "other"
+  },
+  {
+   "source": "recovery",
+   "target": "恢复",
+   "category": "other"
+  },
+  {
+   "source": "eviction",
+   "target": "驱逐",
+   "category": "other"
+  },
+  {
+   "source": "quota|quotas",
+   "target": "配额",
+   "category": "other"
+  },
+  {
+   "source": "striping",
+   "target": "条带化",
+   "category": "other"
+  },
+  {
+   "source": "stripe|stripes",
+   "target": "条带",
+   "category": "other"
+  },
+  {
+   "source": "stripe count",
+   "target": "条带数",
+   "category": "other"
+  },
+  {
+   "source": "stripe size",
+   "target": "条带大小",
+   "category": "other"
+  },
+  {
+   "source": "stripe index",
+   "target": "条带索引",
+   "category": "other"
+  },
+  {
+   "source": "overstriping",
+   "target": "超额条带化",
+   "category": "other"
+  },
+  {
+   "source": "wide striping",
+   "target": "宽条带",
+   "category": "other"
+  },
+  {
+   "source": "file layout|layouts",
+   "target": "文件布局",
+   "category": "other"
+  },
+  {
+   "source": "default file layout",
+   "target": "默认文件布局",
+   "category": "other"
+  },
+  {
+   "source": "directory default file layout",
+   "target": "目录默认文件布局",
+   "category": "other"
+  },
+  {
+   "source": "Distributed Namespace Environment (DNE)|DNE",
+   "target": "分布式命名空间环境（DNE）",
+   "category": "other"
+  },
+  {
+   "source": "distributed namespace",
+   "target": "分布式命名空间",
+   "category": "other"
+  },
+  {
+   "source": "LDLM",
+   "target": "LDLM（Lustre 分布式锁管理器）",
+   "category": "other"
+  },
+  {
+   "source": "lock client",
+   "target": "锁客户端",
+   "category": "other"
+  },
+  {
+   "source": "lock server",
+   "target": "锁服务器",
+   "category": "other"
+  },
+  {
+   "source": "extent lock",
+   "target": "区间锁",
+   "category": "other"
+  },
+  {
+   "source": "intent lock",
+   "target": "意向锁",
+   "category": "other"
+  },
+  {
+   "source": "configuration lock",
+   "target": "配置锁",
+   "category": "other"
+  },
+  {
+   "source": "glimpse callback",
+   "target": "glimpse 回调",
+   "category": "other"
+  },
+  {
+   "source": "completion callback",
+   "target": "完成回调",
+   "category": "other"
+  },
+  {
+   "source": "revocation callback",
+   "target": "撤销回调",
+   "category": "other"
+  },
+  {
+   "source": "RPC|RPCs",
+   "target": "RPC（远程过程调用）",
+   "category": "other"
+  },
+  {
+   "source": "PtlRPC",
+   "target": "PtlRPC",
+   "category": "other"
+  },
+  {
+   "source": "LNet",
+   "target": "LNet",
+   "category": "other"
+  },
+  {
+   "source": "LND|LNDs",
+   "target": "LND（LNet 网络驱动）",
+   "category": "other"
+  },
+  {
+   "source": "NID|NIDs",
+   "target": "NID（网络标识符）",
+   "category": "other"
+  },
+  {
+   "source": "LNet router|LNet routers|router|routers",
+   "target": "LNet 路由节点",
+   "category": "other"
+  },
+  {
+   "source": "routing",
+   "target": "路由",
+   "category": "other"
+  },
+  {
+   "source": "peer|peers",
+   "target": "对端",
+   "category": "other"
+  },
+  {
+   "source": "peer credits",
+   "target": "对端信用额",
+   "category": "other"
+  },
+  {
+   "source": "subnet|subnets",
+   "target": "子网",
+   "category": "other"
+  },
+  {
+   "source": "fileset|filesets",
+   "target": "文件集",
+   "category": "other"
+  },
+  {
+   "source": "FID|FIDs",
+   "target": "FID",
+   "category": "other"
+  },
+  {
+   "source": "LOV",
+   "target": "LOV（逻辑对象卷）",
+   "category": "other"
+  },
+  {
+   "source": "LMV",
+   "target": "LMV（逻辑元数据卷）",
+   "category": "other"
+  },
+  {
+   "source": "MDC",
+   "target": "MDC",
+   "category": "other"
+  },
+  {
+   "source": "OSC|OSC",
+   "target": "OSC",
+   "category": "other"
+  },
+  {
+   "source": "OBD|OBDs",
+   "target": "OBD（对象设备）",
+   "category": "other"
+  },
+  {
+   "source": "OBD type",
+   "target": "OBD 类型",
+   "category": "other"
+  },
+  {
+   "source": "OSD",
+   "target": "OSD（对象存储设备）",
+   "category": "other"
+  },
+  {
+   "source": "MDD",
+   "target": "MDD",
+   "category": "other"
+  },
+  {
+   "source": "llite",
+   "target": "llite",
+   "category": "other"
+  },
+  {
+   "source": "mballoc",
+   "target": "mballoc",
+   "category": "other"
+  },
+  {
+   "source": "opencache",
+   "target": "opencache",
+   "category": "other"
+  },
+  {
+   "source": "pdirops",
+   "target": "pdirops",
+   "category": "other"
+  },
+  {
+   "source": "llog catalogs|llog catalog",
+   "target": "llog 目录",
+   "category": "other"
+  },
+  {
+   "source": "llog",
+   "target": "llog",
+   "category": "other"
+  },
+  {
+   "source": "configlog",
+   "target": "配置日志",
+   "category": "other"
+  },
+  {
+   "source": "LFSCK",
+   "target": "LFSCK",
+   "category": "other"
+  },
+  {
+   "source": "file system consistency check",
+   "target": "文件系统一致性检查",
+   "category": "other"
+  },
+  {
+   "source": "scrub|scrubbing",
+   "target": "巡检",
+   "category": "other"
+  },
+  {
+   "source": "NRS",
+   "target": "NRS（网络请求调度器）",
+   "category": "other"
+  },
+  {
+   "source": "TBF|token bucket filter",
+   "target": "TBF（令牌桶过滤器）",
+   "category": "other"
+  },
+  {
+   "source": "T10-PI",
+   "target": "T10-PI",
+   "category": "other"
+  },
+  {
+   "source": "orphan objects",
+   "target": "孤儿对象",
+   "category": "other"
+  },
+  {
+   "source": "root squash",
+   "target": "root 压制",
+   "category": "other"
+  },
+  {
+   "source": "ACL|ACLs",
+   "target": "ACL（访问控制列表）",
+   "category": "other"
+  },
+  {
+   "source": "extended attribute|extended attributes|EA|EAs",
+   "target": "扩展属性（EA）",
+   "category": "other"
+  },
+  {
+   "source": "direct I/O",
+   "target": "直接 I/O",
+   "category": "other"
+  },
+  {
+   "source": "extent|extents",
+   "target": "区间（extent）",
+   "category": "other"
+  },
+  {
+   "source": "pool|pools",
+   "target": "池",
+   "category": "other"
+  },
+  {
+   "source": "OST pool",
+   "target": "OST 池",
+   "category": "other"
+  },
+  {
+   "source": "portal|portals",
+   "target": "门户",
+   "category": "other"
+  },
+  {
+   "source": "node affinity",
+   "target": "节点亲和性",
+   "category": "other"
+  },
+  {
+   "source": "striped directory|striped directories",
+   "target": "条带化目录",
+   "category": "other"
+  },
+  {
+   "source": "remote directory|remote directories",
+   "target": "远程目录",
+   "category": "other"
+  },
+  {
+   "source": "export|exports",
+   "target": "导出句柄",
+   "category": "other"
+  },
+  {
+   "source": "import|imports",
+   "target": "导入（import）",
+   "category": "other"
+  },
+  {
+   "source": "replay request",
+   "target": "重放请求",
+   "category": "other"
+  },
+  {
+   "source": "resent request",
+   "target": "重发请求",
+   "category": "other"
+  },
+  {
+   "source": "flight group",
+   "target": "飞行组",
+   "category": "other"
+  },
+  {
+   "source": "heartbeat|heartbeats",
+   "target": "心跳",
+   "category": "other"
+  },
+  {
+   "source": "active/active",
+   "target": "主主（active/active）",
+   "category": "other"
+  },
+  {
+   "source": "active/passive",
+   "target": "主备（active/passive）",
+   "category": "other"
+  },
+  {
+   "source": "administrative OST failure",
+   "target": "管理性 OST 故障",
+   "category": "other"
+  },
+  {
+   "source": "LBUG",
+   "target": "LBUG",
+   "category": "other"
+  },
+  {
+   "source": "backend file system",
+   "target": "后端文件系统",
+   "category": "other"
+  },
+  {
+   "source": "ldiskfs",
+   "target": "ldiskfs",
+   "category": "other"
+  },
+  {
+   "source": "ZFS|Zettabyte File System",
+   "target": "ZFS",
+   "category": "other"
+  },
+  {
+   "source": "MDT0000",
+   "target": "MDT0000",
+   "category": "other"
+  },
+  {
+   "source": "root MDT",
+   "target": "根 MDT",
+   "category": "other"
+  },
+  {
+   "source": "ldev|LDEV",
+   "target": "ldev",
+   "category": "other"
+  },
+  {
+   "source": "lnetctl",
+   "target": "lnetctl",
+   "category": "other"
+  },
+  {
+   "source": "lfs",
+   "target": "lfs",
+   "category": "other"
+  },
+  {
+   "source": "lctl",
+   "target": "lctl",
+   "category": "other"
+  },
+  {
+   "source": "mkfs.lustre",
+   "target": "mkfs.lustre",
+   "category": "other"
+  },
+  {
+   "source": "tunefs.lustre",
+   "target": "tunefs.lustre",
+   "category": "other"
+  },
+  {
+   "source": "mount -t lustre",
+   "target": "mount -t lustre",
+   "category": "other"
+  },
+  {
+   "source": "obdfilter",
+   "target": "obdfilter",
+   "category": "other"
+  },
+  {
+   "source": "HSM",
+   "target": "HSM（分层存储管理）",
+   "category": "other"
+  },
+  {
+   "source": "QoS",
+   "target": "QoS",
+   "category": "other"
+  },
+  {
+   "source": "NUMA",
+   "target": "NUMA",
+   "category": "other"
+  },
+  {
+   "source": "PCIe",
+   "target": "PCIe",
+   "category": "other"
+  },
+  {
+   "source": "RAID",
+   "target": "RAID",
+   "category": "other"
+  },
+  {
+   "source": "LUN|LUNs",
+   "target": "LUN",
+   "category": "other"
+  },
+  {
+   "source": "SAN",
+   "target": "SAN",
+   "category": "other"
+  },
+  {
+   "source": "bonding",
+   "target": "链路聚合",
+   "category": "other"
+  },
+  {
+   "source": "infiniBand|InfiniBand|IB",
+   "target": "InfiniBand（IB）",
+   "category": "other"
+  },
+  {
+   "source": "O2IB|o2ib",
+   "target": "o2ib",
+   "category": "other"
+  },
+  {
+   "source": "Tcp|TCP",
+   "target": "TCP",
+   "category": "other"
+  },
+  {
+   "source": "iptables",
+   "target": "iptables",
+   "category": "other"
+  },
+  {
+   "source": "kernel module|kernel modules",
+   "target": "内核模块",
+   "category": "other"
+  },
+  {
+   "source": "client mount|mount point|mountpoint",
+   "target": "挂载点",
+   "category": "other"
+  },
+  {
+   "source": "write-back cache",
+   "target": "回写缓存",
+   "category": "other"
+  },
+  {
+   "source": "page cache",
+   "target": "页缓存",
+   "category": "other"
+  },
+  {
+   "source": "lockless I/O",
+   "target": "无锁 I/O",
+   "category": "other"
+  },
+  {
+   "source": "OST index|OST indices",
+   "target": "OST 索引",
+   "category": "other"
+  },
+  {
+   "source": "object",
+   "target": "对象",
+   "category": "other"
+  },
+  {
+   "source": "subdirectory|subdirectories",
+   "target": "子目录",
+   "category": "other"
+  },
+  {
+   "source": "namespace",
+   "target": "命名空间",
+   "category": "other"
+  },
+  {
+   "source": "changelog|changelogs",
+   "target": "变更日志",
+   "category": "other"
+  },
+  {
+   "source": "snapshot|snapshots",
+   "target": "快照",
+   "category": "other"
+  },
+  {
+   "source": "ksocklnd",
+   "target": "ksocklnd",
+   "category": "other"
+  },
+  {
+   "source": "ko2iblnd",
+   "target": "ko2iblnd",
+   "category": "other"
+  },
+  {
+   "source": "ptlctl",
+   "target": "ptlctl",
+   "category": "other"
+  },
+  {
+   "source": "lustre_rmmod",
+   "target": "lustre_rmmod",
+   "category": "other"
+  },
+  {
+   "source": "vital product data|VPD",
+   "target": "重要产品数据（VPD）",
+   "category": "other"
+  },
+  {
+   "source": "ext4",
+   "target": "ext4",
+   "category": "other"
+  },
+  {
+   "source": "e2fsprogs",
+   "target": "e2fsprogs",
+   "category": "other"
+  },
+  {
+   "source": "journal",
+   "target": "日志（journal）",
+   "category": "other"
+  },
+  {
+   "source": "stripe width",
+   "target": "条带宽度",
+   "category": "other"
+  }
+ ]
+}

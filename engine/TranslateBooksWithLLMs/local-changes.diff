@@ -1,0 +1,774 @@
+diff --git a/src/config.py b/src/config.py
+index d858b91..9b0b480 100644
+--- a/src/config.py
++++ b/src/config.py
+@@ -150,6 +150,24 @@ OLLAMA_NUM_CTX = int(os.getenv('OLLAMA_NUM_CTX', '4096'))
+ # high values counter-productive.
+ MAX_PARALLEL_TRANSLATIONS = int(os.getenv('MAX_PARALLEL_TRANSLATIONS', '16'))
+ 
++# Size of the shared httpx connection pool every provider request goes through.
++# This, not PARALLEL_TRANSLATIONS, is the real ceiling on requests in flight:
++# httpx queues (never errors) once the pool is exhausted, so a worker count
++# above it just parks coroutines in the pool. Kept modest by default because
++# a local server (Ollama) is a single instance that gains nothing from a wide
++# pool; raise it for cloud providers that tolerate the concurrency.
++_http_connections = int(os.getenv('MAX_HTTP_CONNECTIONS', '10'))
++MAX_HTTP_CONNECTIONS = max(1, _http_connections)
++# Half the pool kept alive: a live connection skips the TLS handshake, and the
++# old 5-of-10 split meant half the requests paid for a new one every time.
++MAX_KEEPALIVE_CONNECTIONS = max(1, min(MAX_HTTP_CONNECTIONS, _http_connections // 2 or 1))
++
++# How many EPUB files one pass may keep open at once. The book loop opens just
++# enough files to fill the chunk budget (average chunks per file), so this is a
++# memory ceiling, not a throughput knob: a book of one-chunk files would
++# otherwise hold hundreds of parsed documents in memory to fill the same pool.
++MAX_CONCURRENT_FILES = max(1, int(os.getenv('MAX_CONCURRENT_FILES', '32')))
++
+ # Extra hostnames the LLM endpoint validator accepts, comma-separated.
+ # Deliberately not exposed through /api/settings: widening the allowlist from
+ # the browser would reopen the credential-exfiltration path this guard closes.
+diff --git a/src/core/epub/body_reassembly.py b/src/core/epub/body_reassembly.py
+index 3ed1183..1d499f3 100644
+--- a/src/core/epub/body_reassembly.py
++++ b/src/core/epub/body_reassembly.py
+@@ -219,6 +219,76 @@ def _same_bilingual_structure(orig_el, trans_el) -> bool:
+     return True
+ 
+ 
++def _carries_own_text(el) -> bool:
++    """True if the element holds a sentence of its own, not just children.
++
++    ``<li class="bulletList">Recognize where <em>causal inference</em> fits.</li>``
++    keeps its sentence in ``li.text`` and the connective in the ``em``'s tail.
++    Rebuilding such an element ONCE from the source (what the container branch
++    does) would keep the English sentence and drop its translation, and the
++    interleaved children would land inside an untranslated sentence.
++    """
++    if (el.text or '').strip():
++        return True
++    return any((c.tail or '').strip() for c in _element_children(el))
++
++
++def _style_with(el, extra: str) -> None:
++    """Append ``extra`` to the element's style attribute instead of replacing it."""
++    existing = (el.get('style') or '').strip().rstrip(';')
++    el.set('style', f'{existing}; {extra}' if existing else extra)
++
++
++def _append_pair(out_parent, orig_el, trans_el, *, same_tag: bool) -> None:
++    """Emit the source and the translation of one text-carrying block.
++
++    ``same_tag`` repeats the element itself (a ``<li>`` becomes two ``<li>``, one
++    per language, which stays valid inside its ``<ul>``); otherwise each copy is
++    wrapped in a styled ``<div>`` as the leaf paragraphs are.
++    """
++    if same_tag:
++        for element, cls, style in ((orig_el, 'bilingual-original', _BILINGUAL_ORIGINAL_STYLE),
++                                    (trans_el, 'bilingual-translation', _BILINGUAL_TRANSLATION_STYLE)):
++            copy = _copy.deepcopy(element)
++            copy.tail = None
++            classes = (copy.get('class') or '').split()
++            if cls not in classes:
++                copy.set('class', ' '.join(classes + [cls]))
++            _style_with(copy, style)
++            out_parent.append(copy)
++        return
++
++    for element, cls, style in ((orig_el, 'bilingual-original', _BILINGUAL_ORIGINAL_STYLE),
++                                (trans_el, 'bilingual-translation', _BILINGUAL_TRANSLATION_STYLE)):
++        wrapper = etree.SubElement(out_parent, 'div')
++        wrapper.set('class', cls)
++        wrapper.set('style', style)
++        copy = _copy.deepcopy(element)
++        copy.tail = None
++        wrapper.append(copy)
++
++
++def _merge_cell_pair(orig_el, trans_el):
++    """Both languages inside one table cell, so the table stays rectangular.
++
++    The cells are emitted once, not duplicated: a second ``<td>`` would shift
++    every following column. The translation goes into a ``<div>`` after a
++    ``<br/>`` (valid inside a cell, unlike a nested ``<td>``).
++    """
++    cell = _copy.deepcopy(orig_el)
++    cell.tail = None
++    etree.SubElement(cell, 'br')
++    wrapper = etree.SubElement(cell, 'div')
++    wrapper.set('class', 'bilingual-translation')
++    wrapper.set('style', _BILINGUAL_TRANSLATION_STYLE)
++    # Copy the translation's CONTENT, not the cell element itself: nesting a
++    # <td> inside the wrapper is invalid and readers drop it.
++    wrapper.text = trans_el.text
++    for child in _element_children(trans_el):
++        wrapper.append(_copy.deepcopy(child))
++    return cell
++
++
+ def _merge_bilingual(orig_el, trans_el, out_parent) -> None:
+     """Append interleaved source/translation nodes for one element pair.
+ 
+@@ -226,7 +296,21 @@ def _merge_bilingual(orig_el, trans_el, out_parent) -> None:
+     their children interleaved. Leaf paragraphs are emitted as a styled
+     source copy followed by a styled translation copy; blank/separator leaves
+     (no translatable text) are emitted once to avoid duplicating empty lines.
++
++    A container that also carries its OWN sentence (a list item, a table cell)
++    cannot be rebuilt once: its translation lives in the element's own text, not
++    in its children. Those are emitted as a language pair instead, which is what
++    keeps bullet lists and tables bilingual instead of silently source-only.
+     """
++    if (_local_tag(orig_el) in _BILINGUAL_CONTAINER_TAGS
++            and _carries_own_text(orig_el) and _has_translatable_text(trans_el)):
++        same_tag = _local_tag(orig_el) not in ('td', 'th')
++        if same_tag:
++            _append_pair(out_parent, orig_el, trans_el, same_tag=True)
++        else:
++            out_parent.append(_merge_cell_pair(orig_el, trans_el))
++        return
++
+     if _local_tag(orig_el) in _BILINGUAL_CONTAINER_TAGS:
+         # Copy-then-clear rather than SubElement + set(): the recovering
+         # parser keeps attributes with undeclared prefixes (e.g. epub:type,
+@@ -248,19 +332,7 @@ def _merge_bilingual(orig_el, trans_el, out_parent) -> None:
+ 
+     # Leaf paragraph
+     if _has_translatable_text(orig_el):
+-        od = etree.SubElement(out_parent, 'div')
+-        od.set('class', 'bilingual-original')
+-        od.set('style', _BILINGUAL_ORIGINAL_STYLE)
+-        oc = _copy.deepcopy(orig_el)
+-        oc.tail = None
+-        od.append(oc)
+-
+-        td = etree.SubElement(out_parent, 'div')
+-        td.set('class', 'bilingual-translation')
+-        td.set('style', _BILINGUAL_TRANSLATION_STYLE)
+-        tc = _copy.deepcopy(trans_el)
+-        tc.tail = None
+-        td.append(tc)
++        _append_pair(out_parent, orig_el, trans_el, same_tag=False)
+     else:
+         # Blank/separator block: keep the original once for spacing.
+         c = _copy.deepcopy(orig_el)
+diff --git a/src/core/epub/boilerplate_filter.py b/src/core/epub/boilerplate_filter.py
+index bebdba2..7c94eb7 100644
+--- a/src/core/epub/boilerplate_filter.py
++++ b/src/core/epub/boilerplate_filter.py
+@@ -31,7 +31,14 @@ _BOILERPLATE_TAGS = {"footer", "nav"}
+ # epub:type values that mark a *legitimate* navigation document. A <nav> with
+ # one of these is the book's real TOC/landmarks/page-list and must survive
+ # (its labels are localized separately, see _update_nav_toc_labels_*).
+-_PROTECTED_NAV_TYPES = {"toc", "landmarks", "page-list", "lot", "loi", "lov", "lot"}
++#
++# `index` belongs here: publishers render a back-of-book index as
++# <nav epub:type="index" role="doc-index">, so the whole Index page lives
++# inside a <nav>. Stripping it emptied the body, the chunker then found nothing
++# to translate, and body_serializer refused to replace the populated <body>
++# with empty content - failing the file and marking the whole job partial.
++# An index is prose with page references, not site chrome.
++_PROTECTED_NAV_TYPES = {"toc", "landmarks", "page-list", "lot", "loi", "lov", "index"}
+ 
+ # class/id tokens that mark scraped widgets. Matched per whitespace-separated
+ # token (and against the raw id), case-insensitively. Kept tight to avoid
+@@ -66,7 +73,7 @@ def _is_protected_nav(element: etree._Element) -> bool:
+     if any(t in _PROTECTED_NAV_TYPES for t in epub_type.lower().split()):
+         return True
+     # ARIA fallback used by some toolchains.
+-    return element.get("role", "").lower() == "doc-toc"
++    return element.get("role", "").lower() in ("doc-toc", "doc-index")
+ 
+ 
+ def _matches_boilerplate_attr(element: etree._Element) -> bool:
+diff --git a/src/core/epub/book_loop.py b/src/core/epub/book_loop.py
+index f0e2d00..80e6d78 100644
+--- a/src/core/epub/book_loop.py
++++ b/src/core/epub/book_loop.py
+@@ -5,13 +5,22 @@ first one is translated. ``process_content_files`` walks the spine, skips
+ what earlier passes finished, translates each remaining file through
+ ``document_translation.translate_document``, folds its outcome into the
+ ``BookRunState`` and checkpoints it.
++
++The pass runs on a book-wide window: ``_file_window`` opens as many files at
++once as it takes to fill the configured chunk budget, and every file's chunk
++requests pass through one shared semaphore (``EpubRun.request_gate``).
++Consuming a file's outcome - counters, chunk maps, checkpoint - stays strictly
++index-ordered, because the checkpoint pointer is a contiguous prefix and
++resume depends on it.
+ """
+ 
++import math
+ import os
+ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+ 
+ from lxml import etree
+ 
++from src.core.llm.exceptions import RateLimitError
+ from src.core.progress import ProgressReporter
+ 
+ from .archive import parse_xhtml, read_text, resolve_content_path
+@@ -52,6 +61,31 @@ class FileResult(NamedTuple):
+     source_text: Optional[str]
+ 
+ 
++class PendingFile(NamedTuple):
++    """One spine file this pass still owes."""
++
++    file_idx: int
++    content_href: str
++    retry_indices: Optional[List[int]]
++
++
++class TranslatedFile(NamedTuple):
++    """A file translated but not yet folded into the book state.
++
++    Translation and bookkeeping are split so several files can be in flight:
++    ``_translate_file`` returns this payload, and ``_commit_file`` consumes it
++    in spine order. Everything the commit needs travels in the payload, so no
++    shared counter is touched while other files are still being translated.
++    """
++
++    file_idx: int
++    content_href: str
++    file_path: str
++    chunks_in_this_file: int
++    already_translated: bool
++    result: FileResult
++
++
+ async def precount_chunks(
+     content_files: list,
+     opf_dir: str,
+@@ -170,7 +204,6 @@ async def translate_xhtml_file(run: EpubRun, task: FileTask) -> FileResult:
+         return FileResult(None, False, None, None)
+     except Exception as e:
+         # Re-raise RateLimitError to trigger auto-pause
+-        from src.core.llm.exceptions import RateLimitError
+         if isinstance(e, RateLimitError):
+             raise
+         run.log("epub_file_error", f"Error processing '{task.href}': {e}")
+@@ -188,27 +221,107 @@ async def process_content_files(run: EpubRun, book: BookRunState) -> BookRunStat
+     begin_pass(run, book)
+     resume_from_index = run.ctx.resume_from_index
+ 
+-    for file_idx, content_href in enumerate(book.content_files):
+-        if run.interrupted():
++    pending = _pending_files(book, resume_from_index)
++    window = _file_window(run, book, pending)
++    if window > 1:
++        run.log("epub_book_window",
++                f"⚡ Book-wide window: up to {window} files in flight, "
++                f"{max(1, int(run.parallel_workers))} concurrent chunks")
++
++    def stop() -> bool:
++        """No new file is started once the job is interrupted or rate-limited."""
++        return bool(run.interrupted() or book.was_interrupted)
++
++    rate_limit_error: Optional[BaseException] = None
++    try:
++        if window <= 1:
++            for item in pending:
++                if stop():
++                    break
++                _commit_file(run, book, await _translate_file(run, book, item))
++        else:
++            await _run_windowed(run, book, pending, window, stop)
++    except RateLimitError as exc:  # noqa: BLE001 - re-raised below, after state settles
++        rate_limit_error = exc
++    finally:
++        if stop() and not book.was_interrupted:
+             book.was_interrupted = True
+             run.log("epub_translation_interrupted",
+-                    f"Translation interrupted at file {file_idx + 1}/{book.total_files}")
+-            break
++                    f"Translation interrupted after {book.completed_files}/{book.total_files} files")
++
++    _log_emphasis_summary(run)
++    if rate_limit_error is not None:
++        raise rate_limit_error
++    return book
+ 
++
++async def _run_windowed(run: EpubRun, book: BookRunState, pending: List[PendingFile],
++                        window: int, stop: Callable[[], bool]) -> None:
++    """Translate `pending` with up to `window` files open, committing in order.
++
++    ``iter_ordered_concurrent`` keeps the file pool full and hands outcomes back
++    in spine order, which is exactly the invariant the checkpoint pointer needs:
++    a file's chunks, counters and checkpoint entry are only written once every
++    earlier file of this pass has been committed.
++    """
++    from src.core.common.parallel import aclosing, iter_ordered_concurrent
++
++    async def translate(item: PendingFile) -> TranslatedFile:
++        return await _translate_file(run, book, item)
++
++    async with aclosing(iter_ordered_concurrent(
++            pending, window, translate, stop)) as stream:
++        async for item, outcome in stream:
++            if isinstance(outcome, BaseException):
++                # RateLimitError pauses the job; anything else is a real bug and
++                # must surface. Files already committed keep their checkpoint.
++                book.was_interrupted = True
++                run.log("epub_translation_interrupted",
++                        f"Translation interrupted at file "
++                        f"{item.file_idx + 1}/{book.total_files}")
++                raise outcome
++            _commit_file(run, book, outcome)
++
++
++def _pending_files(book: BookRunState, resume_from_index: int) -> List[PendingFile]:
++    """Spine files this pass owes, in reading order.
++
++    A file below the resume pointer is skipped unless a retry ticket re-enters
++    it; a restored file already seeded ``completed_files``, and counting it
++    again here reportes twice the book's file count after a resume.
++    """
++    pending: List[PendingFile] = []
++    for file_idx, content_href in enumerate(book.content_files):
+         # Skip if already processed (resume), unless the file still holds
+         # unfinished chunks and has a partial state to re-enter it with.
+         retry_indices = book.retry_tickets.get(content_href)
+         if file_idx < resume_from_index and not retry_indices:
+-            # A restored file already seeded completed_files; counting it again
+-            # here reported twice the book's file count after a resume.
+             if resolve_content_path(book.opf_dir, content_href) not in book.parsed_docs:
+                 book.completed_files += 1
+             continue
++        pending.append(PendingFile(file_idx, content_href, retry_indices))
++    return pending
+ 
+-        await _process_file(run, book, file_idx, content_href, retry_indices)
+ 
+-    _log_emphasis_summary(run)
+-    return book
++def _file_window(run: EpubRun, book: BookRunState, pending: List[PendingFile]) -> int:
++    """How many files to keep open at once to fill the chunk budget.
++
++    A file contributes at most its own chunk count to the shared gate, so the
++    window is sized from the book's average chunk count: 246 chunks over 33
++    files means ~8 files to fill 64 chunk slots. Opening more would only queue
++    coroutines inside the gate; opening fewer leaves slots idle. Capped by
++    ``MAX_CONCURRENT_FILES`` so a book of one-chunk files cannot hold hundreds
++    of parsed documents in memory at once.
++    """
++    from src.config import MAX_CONCURRENT_FILES
++
++    workers = max(1, int(run.parallel_workers))
++    if len(pending) <= 1 or workers <= 1:
++        return 1
++    per_file = [max(1, book.chunks_in_file(item.file_idx)) for item in pending]
++    mean = sum(per_file) / len(per_file)
++    needed = math.ceil(workers / mean) if mean else workers
++    return max(1, min(len(pending), max(1, int(needed)), MAX_CONCURRENT_FILES))
+ 
+ 
+ def _log_emphasis_summary(run: EpubRun) -> None:
+@@ -224,8 +337,16 @@ def _log_emphasis_summary(run: EpubRun) -> None:
+             f"fell back to plain)")
+ 
+ 
+-async def _process_file(run: EpubRun, book: BookRunState, file_idx: int,
+-                        content_href: str, retry_indices: Optional[List[int]]) -> None:
++async def _translate_file(run: EpubRun, book: BookRunState,
++                          item: PendingFile) -> TranslatedFile:
++    """Translate one file and return its payload, touching no book counter.
++
++    This is the concurrent half: several of these run at once, throttled by the
++    shared ``request_gate``. The only shared state it mutates is
++    ``book.run_prior_counts`` (one key per re-entered file, written before that
++    file's translation), and ``book.prepared`` (popped once per file).
++    """
++    file_idx, content_href, retry_indices = item.file_idx, item.content_href, item.retry_indices
+     if retry_indices:
+         run.log("epub_retry_file",
+                 f"Re-entering {content_href} to retry "
+@@ -256,12 +377,28 @@ async def _process_file(run: EpubRun, book: BookRunState, file_idx: int,
+         stats_callback=_file_stats_hook(run, book),
+         prepared=book.take_prepared(file_idx),
+         global_total_chunks=book.total_chunks,
+-        # Chunks from ALL previous files (not including the current one).
++        # Chunks of the files committed so far. With several files in flight
++        # this is a lower bound on "all previous files", which is all the
++        # live progress display needs: the exact figure is written by the
++        # ordered commit below.
+         global_completed_chunks=book.completed_chunks,
+     )
+     result = await translate_xhtml_file(run, task)
++    return TranslatedFile(file_idx, content_href, file_path, chunks_in_this_file,
++                          already_translated, result)
++
++
++def _commit_file(run: EpubRun, book: BookRunState, payload: TranslatedFile) -> None:
++    """Fold one finished file into the book state, checkpoint included.
++
++    Called strictly in spine order (see :func:`_run_windowed`): the checkpoint
++    pointer is a contiguous prefix and resume re-enters from it, so a file may
++    never be committed ahead of an earlier one.
++    """
++    file_idx, content_href = payload.file_idx, payload.content_href
++    file_path, result = payload.file_path, payload.result
+ 
+-    _advance_chunk_progress(run, book, chunks_in_this_file, result.stats)
++    _advance_chunk_progress(run, book, payload.chunks_in_this_file, result.stats)
+     if result.stats:
+         book.accumulated.merge(result.stats)
+ 
+@@ -277,11 +414,12 @@ async def _process_file(run: EpubRun, book: BookRunState, file_idx: int,
+     if result.stats:
+         book.emit()
+ 
+-    _record_outcome(run, book, file_idx, content_href, file_path, result, already_translated)
++    _record_outcome(run, book, file_idx, content_href, file_path, result,
++                    payload.already_translated)
+ 
+     if run.can_checkpoint and result.success and result.doc_root is not None:
+         book.last_completed_file_idx = max(book.last_completed_file_idx, file_idx)
+-        await save_file_checkpoint(
++        return save_file_checkpoint(
+             run.checkpoint_manager, run.translation_id, book.last_completed_file_idx,
+             content_href, result.doc_root, file_path, book.temp_dir, run.log_callback,
+             total_chunks=book.total_chunks,
+@@ -293,6 +431,7 @@ async def _process_file(run: EpubRun, book: BookRunState, file_idx: int,
+             degraded_units=book.degraded_units,
+             file_degraded=file_degraded
+         )
++    return None
+ 
+ 
+ def _file_stats_hook(run: EpubRun, book: BookRunState) -> Callable[[Dict], None]:
+diff --git a/src/core/epub/book_state.py b/src/core/epub/book_state.py
+index 6304fd0..3da70a9 100644
+--- a/src/core/epub/book_state.py
++++ b/src/core/epub/book_state.py
+@@ -214,6 +214,9 @@ class BookRunState:
+     run_total_chunks: int = 0
+     run_is_repair: bool = False
+     last_completed_file_idx: int = -1
++    #: Highest chunk count ever reported, so the bar never moves backwards when
++    #: a later-indexed file (still open) reports before an earlier one commits.
++    emitted_chunks: int = 0
+     progress: ProgressReporter = field(default_factory=ProgressReporter)
+ 
+     @property
+@@ -229,9 +232,17 @@ class BookRunState:
+ 
+     def _sync_progress(self, completed_chunks: Optional[int],
+                        file_stats: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+-        """Set the reporter's counts; return the payload's quality fields."""
++        """Set the reporter's counts; return the payload's quality fields.
++
++        Files are translated on a book-wide window, so a mid-file emit from a
++        later file can arrive before an earlier file commits. Clamping to the
++        highest count ever reported keeps the bar monotone; the last commit
++        still reports the exact total.
++        """
++        done = self.completed_chunks if completed_chunks is None else completed_chunks
++        self.emitted_chunks = max(self.emitted_chunks, done)
+         self.progress.set_counts(
+-            self.completed_chunks if completed_chunks is None else completed_chunks,
++            self.emitted_chunks,
+             failed=book_failed_chunks(self.accumulated, file_stats),
+             total=self.total_chunks)
+         return book_progress_fields(
+diff --git a/src/core/epub/chunk_loop.py b/src/core/epub/chunk_loop.py
+index 289ddf2..81f0ab2 100644
+--- a/src/core/epub/chunk_loop.py
++++ b/src/core/epub/chunk_loop.py
+@@ -224,6 +224,16 @@ class _ChunkPass:
+             settings.translation_id, settings.file_href, state)
+ 
+     async def translate_one(self, i: int) -> str:
++        # One slot of the global gate is one chunk, retries and block-level
++        # fallbacks included: that is what a slot means in the per-document
++        # window too. Without a gate (single document, DOCX) this is a no-op.
++        gate = self.settings.request_gate
++        if gate is None:
++            return await self._translate_one_unguarded(i)
++        async with gate:
++            return await self._translate_one_unguarded(i)
++
++    async def _translate_one_unguarded(self, i: int) -> str:
+         chunk = self.chunks[i]
+ 
+         # A chunk with no translatable character (pure markup, a '==' separator,
+diff --git a/src/core/epub/chunk_settings.py b/src/core/epub/chunk_settings.py
+index ed63a25..238c746 100644
+--- a/src/core/epub/chunk_settings.py
++++ b/src/core/epub/chunk_settings.py
+@@ -30,6 +30,12 @@ class ChunkLoopSettings:
+         check_interruption: Returns True when the job must stop, or None.
+         parallel_workers: Concurrent chunk requests (already resolved
+             against the provider).
++        request_gate: Optional shared semaphore that caps the chunks in
++            flight ACROSS every file of the book. The per-document window
++            (``parallel_workers``) only bounds one file; the EPUB engine
++            hands the same gate to every file so the whole book is capped at
++            the configured worker count instead of per file times workers.
++            None leaves the document unconstrained (DOCX, single documents).
+         max_tokens_per_chunk: Chunk size used to build the chunks; None
+             reads MAX_TOKENS_PER_CHUNK at call time.
+         bilingual: Bilingual output (source then translation).
+@@ -61,6 +67,7 @@ class ChunkLoopSettings:
+     max_tokens_per_chunk: Optional[int] = None
+     bilingual: bool = False
+     retry_token_aligned: bool = False
++    request_gate: Any = None
+     checkpoint_manager: Any = None
+     translation_id: Optional[str] = None
+     file_href: Optional[str] = None
+diff --git a/src/core/epub/document_translation.py b/src/core/epub/document_translation.py
+index fdefaa9..d084389 100644
+--- a/src/core/epub/document_translation.py
++++ b/src/core/epub/document_translation.py
+@@ -67,6 +67,7 @@ def settings_for_file(run: EpubRun, task: FileTask) -> ChunkLoopSettings:
+         stats_callback=task.stats_callback,
+         check_interruption=run.check_interruption,
+         parallel_workers=run.parallel_workers,
++        request_gate=run.request_gate,
+         max_tokens_per_chunk=run.max_tokens_per_chunk,
+         bilingual=run.bilingual,
+         retry_token_aligned=run.retry_token_aligned,
+diff --git a/src/core/epub/run_context.py b/src/core/epub/run_context.py
+index c26a3f4..5caca98 100644
+--- a/src/core/epub/run_context.py
++++ b/src/core/epub/run_context.py
+@@ -35,6 +35,10 @@ class EpubRun:
+         max_retries: Phase 1 attempts per chunk.
+         emphasis_totals: Plain Text Mode italics counters summed over the
+             files of this pass (issue #352); filled by the documents.
++        request_gate: Shared semaphore capping the chunks in flight across the
++            whole book (see ``ChunkLoopSettings.request_gate``). Only the book
++            loop keeps several files open at once, so this is what turns the
++            per-file window into a book-wide one.
+     """
+ 
+     job: JobConfig
+@@ -46,6 +50,7 @@ class EpubRun:
+     parallel_workers: int = 1
+     max_retries: int = MAX_TRANSLATION_ATTEMPTS
+     emphasis_totals: Dict[str, int] = field(default_factory=dict)
++    request_gate: Any = None
+ 
+     @property
+     def source_language(self) -> str:
+diff --git a/src/core/epub/translator.py b/src/core/epub/translator.py
+index 44ff23d..3dae9a5 100644
+--- a/src/core/epub/translator.py
++++ b/src/core/epub/translator.py
+@@ -11,6 +11,7 @@ its own module:
+ - ``toc_labels``, ``opf_metadata``, ``attribution_page``,
+   ``book_postprocess``: what runs on the book once its files are translated.
+ """
++import asyncio
+ import os
+ import tempfile
+ 
+@@ -248,6 +249,10 @@ def _build_run(job: JobConfig, ctx: JobContext) -> EpubRun:
+         prompt_options=prompt_options,
+         parallel_workers=parallel_workers,
+         max_retries=MAX_TRANSLATION_ATTEMPTS,
++        # One gate for the whole book: the file loop keeps several files open,
++        # and every chunk of every file takes a slot here. Without it the
++        # worker count would multiply by the number of open files.
++        request_gate=asyncio.Semaphore(parallel_workers),
+     )
+ 
+ 
+diff --git a/src/core/job/config.py b/src/core/job/config.py
+index f428fc7..7672ab3 100644
+--- a/src/core/job/config.py
++++ b/src/core/job/config.py
+@@ -714,6 +714,17 @@ class JobConfig:
+         else:
+             operation = OP_TRANSLATE
+ 
++        # Bilingual output interleaves each source paragraph with its translation, so
++        # the refinement pass would see the untranslated source blocks too and rewrite
++        # them (its prompt tells the model to translate anything left in another
++        # language). Refuse instead of producing a doubly-translated book.
++        bilingual = bool(getattr(args, 'bilingual', False))
++        if bilingual and (refine or refine_only):
++            raise JobConfigError(
++                "--bilingual cannot be combined with --refine or --refine-only: the "
++                "refinement pass rewrites the whole body, including the interleaved "
++                "source paragraphs.")
++
+         needs_llm = not (operation == OP_TERM_FIX and term_fix['mode'] == 'literal')
+         # An explicit --api_endpoint always wins; otherwise openai/nim use their
+         # own endpoint (from .env, like the web UI) and the rest the Ollama one.
+@@ -762,6 +773,9 @@ class JobConfig:
+                 output_path = f"{base} (term-fix){output_ext}"
+             elif operation == OP_REFINE:
+                 output_path = f"{base} (refined){output_ext}"
++            elif bilingual:
++                # Never overwrite the monolingual run of the same book.
++                output_path = f"{base} ({args.target_lang}-bilingual){output_ext}"
+             else:
+                 output_path = f"{base} ({args.target_lang}){output_ext}"
+ 
+@@ -829,6 +843,7 @@ class JobConfig:
+             max_tokens_per_chunk=cfg.MAX_TOKENS_PER_CHUNK,
+             parallel_workers=getattr(args, 'parallel', None) or cfg.PARALLEL_TRANSLATIONS,
+             prompt_options=prompt_options,
++            bilingual_output=bilingual,
+             tts=tts,
+             # A rate limit pauses the job; `translate.py --resume <id>` continues it.
+             auto_pause_on_rate_limit=True,
+diff --git a/src/core/llm/base.py b/src/core/llm/base.py
+index 7b19be2..6d02a0a 100644
+--- a/src/core/llm/base.py
++++ b/src/core/llm/base.py
+@@ -266,8 +266,15 @@ class LLMProvider(ABC):
+     async def _get_client(self) -> httpx.AsyncClient:
+         """Get or create a persistent HTTP client with connection pooling"""
+         if self._client is None:
++            # Bound to the configured pool size (MAX_HTTP_CONNECTIONS), not to a
++            # literal: the pool is the real cap on requests in flight, so a
++            # parallel worker count above it can never be reached.
++            from src import config
+             self._client = httpx.AsyncClient(
+-                limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
++                limits=httpx.Limits(
++                    max_keepalive_connections=config.MAX_KEEPALIVE_CONNECTIONS,
++                    max_connections=config.MAX_HTTP_CONNECTIONS,
++                ),
+                 timeout=httpx.Timeout(self.effective_retry_policy().timeout),
+                 headers={"User-Agent": f"TranslateBookWithLLM/{__version__}"}
+             )
+diff --git a/tests/unit/epub/test_bilingual_interleaving.py b/tests/unit/epub/test_bilingual_interleaving.py
+index 04d4f64..ac548a9 100644
+--- a/tests/unit/epub/test_bilingual_interleaving.py
++++ b/tests/unit/epub/test_bilingual_interleaving.py
+@@ -130,3 +130,51 @@ class TestInterleaveFallback:
+         assert 'Hello' in out and 'Bonjour le monde' in out
+         assert out.count('bilingual-original') == 1
+         assert out.count('bilingual-translation') == 1
++
++
++class TestTextCarryingContainers:
++    """A container that holds its own sentence must keep both languages.
++
++    ``<li>Recognize where <em>causal inference</em> fits.</li>`` keeps the
++    sentence in ``li.text``; rebuilding the element once from the source kept
++    the English and dropped the translation, so every bullet list in the book
++    came out source-only (and the review pass flagged the missing content).
++    """
++
++    def test_list_item_keeps_source_and_translation(self):
++        from src.core.epub.body_reassembly import interleave_bilingual
++
++        orig = ('<ul><li class="bulletList">Recognize where '
++                '<em class="italic">causal inference</em> fits.</li></ul>')
++        trans = ('<ul><li class="bulletList">识别<em class="italic">因果推断</em>'
++                 '在其中的位置。</li></ul>')
++        out = interleave_bilingual(orig, trans)
++        assert out is not None
++        assert 'Recognize where' in out
++        assert '在其中的位置' in out
++        # Two list items, both still inside the <ul>.
++        assert out.count('<li') == 2
++        assert out.index('<ul>') < out.index('<li') < out.index('</ul>')
++        assert 'bilingual-original' in out and 'bilingual-translation' in out
++
++    def test_table_cell_stays_one_cell(self):
++        from src.core.epub.body_reassembly import interleave_bilingual
++
++        out = interleave_bilingual('<table><tr><td>Rate</td><td>Count</td></tr></table>',
++                                   '<table><tr><td>比率</td><td>计数</td></tr></table>')
++        assert out is not None
++        assert out.count('<td') == 2, 'a second cell per column would shift the table'
++        assert 'Rate' in out and '比率' in out
++        # The translation is content, never a nested <td>.
++        assert '<div class="bilingual-translation"' in out
++        assert '<td>比率' not in out
++
++    def test_pure_container_is_still_rebuilt_once(self):
++        from src.core.epub.body_reassembly import interleave_bilingual
++
++        orig = '<div class="Section1"><p>One.</p><p>Two.</p></div>'
++        trans = '<div class="Section1"><p>一。</p><p>二。</p></div>'
++        out = interleave_bilingual(orig, trans)
++        assert out is not None
++        assert out.count('<div class="Section1">') == 1, 'the wrapper must not be duplicated'
++        assert 'One.' in out and '一。' in out
+diff --git a/tests/unit/epub/test_boilerplate_filter.py b/tests/unit/epub/test_boilerplate_filter.py
+index ad95b88..ea14509 100644
+--- a/tests/unit/epub/test_boilerplate_filter.py
++++ b/tests/unit/epub/test_boilerplate_filter.py
+@@ -84,6 +84,26 @@ class TestStripWebBoilerplate:
+         assert strip_web_boilerplate(body) == 0
+         assert "Start" in _text(body)
+ 
++    def test_preserves_back_of_book_index_nav(self):
++        """A publisher's <nav epub:type="index"> is content, not site chrome.
++
++        Stripping it emptied the whole Index page (its entries live inside that
++        nav), the chunker then found nothing to translate, and the populated
++        body was kept untranslated - failing the file and the job with it.
++        """
++        body = _body(
++            '<nav id="c1" role="doc-index" epub:type="index">'
++            '<h1>Index</h1><p>8-K filings <a href="c1.xhtml#m">652</a></p>'
++            "</nav>"
++        )
++        assert strip_web_boilerplate(body) == 0
++        assert "8-K filings" in _text(body)
++
++    def test_preserves_index_nav_by_role_alone(self):
++        body = _body('<nav role="doc-index"><p>Regime shifts, 412</p></nav>')
++        assert strip_web_boilerplate(body) == 0
++        assert "412" in _text(body)
++
+     def test_removes_non_toc_nav(self):
+         body = _body('<p>Text.</p><nav><a>PREV</a><a>NEXT</a></nav>')
+         assert strip_web_boilerplate(body) == 1
+diff --git a/tests/unit/job/test_job_config.py b/tests/unit/job/test_job_config.py
+index 578811c..8711328 100644
+--- a/tests/unit/job/test_job_config.py
++++ b/tests/unit/job/test_job_config.py
+@@ -150,7 +150,7 @@ def _cli_args(tmp_path, **extra):
+         mistral_api_key="", deepseek_api_key="", poe_api_key="", nim_api_key="",
+         parallel=1, text_cleanup=False, refine=False, refine_only=False, glossary=None,
+         auto_glossary=False, auto_style=False, fix_terms=None, fix_terms_mode="smart",
+-        fix_terms_scan=False, tts=False)
++        fix_terms_scan=False, tts=False, bilingual=False)
+     for key, value in extra.items():
+         setattr(args, key, value)
+     return args
+@@ -165,6 +165,23 @@ def test_cli_args_default_output_and_refine(tmp_path, monkeypatch):
+     assert job.origin == "cli"
+ 
+ 
++def test_cli_args_bilingual_output(tmp_path, monkeypatch):
++    import src.config as cfg
++    monkeypatch.setattr(cfg, "DEFAULT_MODEL", "qwen3:14b")
++    job = JobConfig.from_cli_args(_cli_args(tmp_path, bilingual=True))
++    assert job.bilingual_output is True
++    # The monolingual run of the same book must not be overwritten.
++    assert job.output_path == str(Path(tmp_path) / "book (French-bilingual).txt")
++    assert JobConfig.from_cli_args(_cli_args(tmp_path)).bilingual_output is False
++
++
++def test_cli_args_bilingual_rejects_refine(tmp_path):
++    with pytest.raises(JobConfigError, match="--bilingual cannot be combined with --refine"):
++        JobConfig.from_cli_args(_cli_args(tmp_path, bilingual=True, refine=True))
++    with pytest.raises(JobConfigError, match="--bilingual cannot be combined with --refine"):
++        JobConfig.from_cli_args(_cli_args(tmp_path, bilingual=True, refine_only=True))
++
++
+ def test_cli_args_reject_missing_key_and_bad_combinations(tmp_path):
+     with pytest.raises(JobConfigError, match="poe_api_key"):
+         JobConfig.from_cli_args(_cli_args(tmp_path, provider="poe"))
+diff --git a/translate.py b/translate.py
+index 339da89..8e85467 100644
+--- a/translate.py
++++ b/translate.py
+@@ -194,6 +194,7 @@ def build_parser() -> argparse.ArgumentParser:
+     parser.add_argument("--nim_api_endpoint", default=NIM_API_ENDPOINT, help="Endpoint used by the nim provider when --api_endpoint is not given (default: NIM_API_ENDPOINT from .env).")
+     parser.add_argument("--parallel", type=int, default=PARALLEL_TRANSLATIONS, metavar="N", help=f"Number of chunks translated concurrently (default: {PARALLEL_TRANSLATIONS}). Only cloud providers benefit; local providers (Ollama) are forced to 1. Values > 1 drop cross-chunk context chaining.")
+     parser.add_argument("--no-color", action="store_true", help="Disable colored output.")
++    parser.add_argument("--bilingual", action="store_true", help="Interleave every source paragraph with its translation in the output (TXT, SRT, EPUB, DOCX, FB2, PDF, PGN). Cannot be combined with --refine.")
+     parser.add_argument("--failure-report", action="store_true", dest="failure_report", help="When the job finishes, write '<output name>.report.txt' next to the output listing the chunks left untranslated or with approximate tag placement, per file (default: WRITE_FAILURE_REPORT from .env, false).")
+ 
+     prompt_group = parser.add_argument_group('Prompt Options', 'Optional instructions to include in the translation prompt')

@@ -1,0 +1,334 @@
+"""
+Tag preservation system for EPUB translation
+
+This module handles the preservation of HTML/XML tags during translation by
+replacing them with simple placeholders that LLMs won't modify.
+
+Key features:
+- Groups adjacent tags AND non-translatable content into single placeholders
+- Strict validation ensures placeholder integrity post-translation
+- Automatic mutation detection and correction
+"""
+import re
+from typing import Dict, List, Tuple
+
+from .initial_letters import close_initial_letters, merge_initial_letters
+from .placeholder_validator import PlaceholderValidator
+from src.common.placeholder_format import PlaceholderFormat
+
+
+# Numbering made only of digits and numbering punctuation, plus whitespace and
+# invisible Unicode characters. No letters at all: "1", "1.", "1.2", "1-", "(1)".
+_NUMERIC_NUMBERING_RE = re.compile(
+    r'^[\d\.\-\u2013\u2014\)\(\s\u00A0\u2000-\u200F\u2028\u2029]+$'
+)
+
+# A strict, canonical, UPPERCASE Roman numeral (1..3999), optionally wrapped in
+# parentheses or followed by "." / ")". Matching is case-sensitive on purpose:
+# lowercase or mixed-case words built from the same letters ("did", "Civil",
+# "vivid", "mild", "Mix", "dim", "lid") are real words and must be translated.
+_ROMAN_CORE = r'M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})'
+_ROMAN_PUNCTUATED_RE = re.compile(r'^(?:\(' + _ROMAN_CORE + r'\)|' + _ROMAN_CORE + r'[\.\)])$')
+_ROMAN_BARE_RE = re.compile(r'^' + _ROMAN_CORE + r'$')
+
+# Inline tags do not end a block of running text. Any other tag (p, div, h1-h6,
+# li, td, br, section, ...) is treated as a block boundary when deciding whether
+# a text segment stands alone in its block.
+_INLINE_TAG_NAMES = frozenset({
+    'a', 'abbr', 'b', 'bdi', 'bdo', 'big', 'cite', 'code', 'data', 'del',
+    'dfn', 'em', 'font', 'i', 'ins', 'kbd', 'label', 'mark', 'q', 'rp', 'rt',
+    'ruby', 's', 'samp', 'small', 'span', 'strike', 'strong', 'sub', 'sup',
+    'time', 'tt', 'u', 'var', 'wbr',
+})
+_TAG_NAME_RE = re.compile(r'^<\s*/?\s*([A-Za-z][\w:.-]*)')
+
+
+def is_non_translatable(text: str, standalone: bool = False) -> bool:
+    """
+    Check if text contains only non-translatable content.
+
+    Non-translatable content includes:
+    - Whitespace only (spaces, tabs, newlines)
+    - Non-breaking spaces and invisible Unicode characters
+    - Simple numbers (digits, with optional dots/dashes/parentheses for numbering)
+    - Strict uppercase canonical Roman numerals, see the rule below
+
+    Roman numeral rule (case-sensitive, canonical form only):
+    - "IV.", "XII)", "(III)": always numbering (explicit numbering punctuation).
+    - Bare "IV", "XII", "I": numbering only when ``standalone`` is True, i.e.
+      the segment is the only text of its block (``<h2>IV</h2>``). Inside running
+      prose a bare uppercase token may be a word (the pronoun "I", an all-caps
+      "MIX" or "LI"), so it is left for the LLM. Sending a real numeral to the
+      LLM is harmless; freezing a real word is not.
+    - Lowercase or mixed case ("did", "Civil", "vivid", "Mix") is never numbering.
+
+    Args:
+        text: Text to check
+        standalone: True when the caller knows the segment is the only text in
+            its enclosing block (see ``_standalone_text_flags``).
+
+    Returns:
+        True if text contains only non-translatable content
+    """
+    if not text:
+        return True
+
+    stripped = text.strip()
+    if not stripped:
+        return True  # Whitespace only
+
+    if _NUMERIC_NUMBERING_RE.match(stripped):
+        return True
+
+    if _ROMAN_PUNCTUATED_RE.match(stripped):
+        return True
+
+    if standalone and _ROMAN_BARE_RE.match(stripped):
+        return True
+
+    return False
+
+
+def _is_block_boundary_tag(tag: str) -> bool:
+    """Return True if ``tag`` (a full ``<...>`` string) is not an inline tag."""
+    if tag.startswith('<!') or tag.startswith('<?'):
+        return True
+    match = _TAG_NAME_RE.match(tag)
+    if not match:
+        return True
+    name = match.group(1).lower()
+    if ':' in name:
+        name = name.split(':', 1)[1]
+    return name not in _INLINE_TAG_NAMES
+
+
+def _standalone_text_flags(segments: List[str]) -> List[bool]:
+    """
+    For each segment, tell whether it is a text segment that is the only text
+    of its block: walking left and right, only tags, empty or whitespace-only
+    segments are met before a block-boundary tag (or the start/end of input).
+    """
+    def is_tag(seg: str) -> bool:
+        return seg.startswith('<') and seg.endswith('>')
+
+    def side_is_empty(indices) -> bool:
+        for j in indices:
+            seg = segments[j]
+            if not seg:
+                continue
+            if is_tag(seg):
+                if _is_block_boundary_tag(seg):
+                    return True
+                continue
+            if seg.strip():
+                return False
+        return True
+
+    flags = []
+    for i, seg in enumerate(segments):
+        if not seg or is_tag(seg) or not seg.strip():
+            flags.append(False)
+            continue
+        flags.append(
+            side_is_empty(range(i - 1, -1, -1))
+            and side_is_empty(range(i + 1, len(segments)))
+        )
+    return flags
+
+class TagPreserver:
+    """
+    Preserves HTML/XML tags during translation by replacing them with simple placeholders
+
+    The TagPreserver converts tags like <p><span>text</span></p> into placeholders
+    before translation, then restores them afterward. Adjacent tags are grouped
+    into single placeholders to reduce token usage and LLM confusion.
+
+    Unified placeholder format: [id0], [id1], [id2], ...
+
+    Example:
+        Input:  <p class="body"><span>Hello world</span></p>
+        Output: "[id0]Hello world[id1]"
+        Tag map: {"[id0]": "<p class=\"body\"><span>", "[id1]": "</span></p>"}
+    """
+
+    def __init__(self):
+        self.tag_map: Dict[str, str] = {}
+        self.counter: int = 0
+        self.placeholder_format: PlaceholderFormat = PlaceholderFormat.from_config()
+
+    def preserve_tags(self, text: str) -> Tuple[str, Dict[str, str]]:
+        """
+        Replace HTML/XML tags with grouped placeholders.
+
+        Tags and non-translatable content (whitespace, numbers) are merged into
+        single placeholders to reduce the number of placeholders the LLM needs
+        to preserve.
+
+        Args:
+            text: Text containing HTML/XML tags
+
+        Returns:
+            Tuple of (processed_text, tag_map)
+
+        Example:
+            >>> preserver = TagPreserver()
+            >>> text, tag_map = preserver.preserve_tags("<p><span>Hello</span></p>")
+            >>> text
+            '[id0]Hello[id1]'
+
+        Example with non-translatable content grouping:
+            >>> preserver = TagPreserver()
+            >>> text, tag_map = preserver.preserve_tags("<p> </p><p>1.</p><p>Hello</p>")
+            >>> text
+            '[id0]Hello[id1]'
+            # [id0] contains "<p> </p><p>1.</p><p>" (empty paragraphs + chapter number grouped)
+        """
+        # Reset for new text
+        self.tag_map = {}
+        self.counter = 0
+
+        text = merge_initial_letters(text)
+
+        # Split text into segments: tags vs non-tags
+        # This preserves the order and allows us to analyze each segment
+        segments = re.split(r'(<[^>]+>)', text)
+
+        # Build output by grouping tags and non-translatable content
+        merged_segments = []
+        current_group = []
+        standalone_flags = _standalone_text_flags(segments)
+
+        for index, segment in enumerate(segments):
+            if not segment:
+                continue
+
+            is_tag = segment.startswith('<') and segment.endswith('>')
+            is_non_trans = is_non_translatable(segment, standalone_flags[index])
+
+            if is_tag or is_non_trans:
+                # Add to current group (tags and non-translatable content)
+                current_group.append(segment)
+            else:
+                # Found translatable text - flush the group as a placeholder
+                if current_group:
+                    self._add_placeholder(''.join(current_group), merged_segments)
+                    current_group = []
+                # Add the translatable text directly
+                merged_segments.append(segment)
+
+        # Flush remaining group at the end
+        if current_group:
+            self._add_placeholder(''.join(current_group), merged_segments)
+
+        processed_text = ''.join(merged_segments)
+
+        return processed_text, self.tag_map.copy()
+
+    def _add_placeholder(self, content: str, merged_segments: List[str]) -> None:
+        """Register `content` under the next placeholder and append that placeholder."""
+        placeholder = self.placeholder_format.create(self.counter)
+        self.tag_map[placeholder] = content
+        merged_segments.append(placeholder)
+        self.counter += 1
+
+    def restore_tags(self, text: str, tag_map: Dict[str, str]) -> str:
+        """
+        Restore HTML/XML tags from placeholders
+
+        Args:
+            text: Text with placeholders
+            tag_map: Dictionary mapping placeholders to original tags
+
+        Returns:
+            Text with restored tags
+
+        Example:
+            >>> preserver = TagPreserver()
+            >>> tag_map = {'[id0]': '<p><span>', '[id1]': '</span></p>'}
+            >>> preserver.restore_tags('[id0]Hello[id1]', tag_map)
+            '<p><span>Hello</span></p>'
+        """
+        restored_text = text
+
+        # Sort placeholders by number in reverse order to avoid partial replacements
+        # e.g., replace [id10] before [id1]
+        placeholders = sorted(
+            tag_map.keys(),
+            key=lambda p: self.placeholder_format.parse(p) or 0,
+            reverse=True
+        )
+
+        for placeholder in placeholders:
+            if placeholder in restored_text:
+                restored_text = restored_text.replace(placeholder, tag_map[placeholder])
+
+        return close_initial_letters(restored_text)
+
+    def validate_placeholders(self, text: str, tag_map: Dict[str, str]) -> Tuple[bool, List[str], List[Tuple[str, str]]]:
+        """
+        Validate that all expected placeholders are present in the text
+
+        This function checks if the LLM preserved all placeholders during translation.
+
+        Deprecated: Use PlaceholderValidator.validate_basic() instead.
+
+        Args:
+            text: Text to validate
+            tag_map: Dictionary mapping placeholders to original tags
+
+        Returns:
+            Tuple of (is_valid, missing_placeholders, mutated_placeholders)
+            - is_valid: True if all placeholders present
+            - missing_placeholders: List of missing placeholder strings
+            - mutated_placeholders: Empty list (legacy compatibility, no longer used)
+        """
+        # Use centralized PlaceholderValidator
+        is_valid = PlaceholderValidator.validate_basic(text, tag_map)
+        missing_placeholders = PlaceholderValidator.get_missing_placeholders(text, tag_map)
+        mutated_placeholders = []  # Legacy compatibility
+
+        return is_valid, missing_placeholders, mutated_placeholders
+
+    def validate_placeholders_strict(
+        self,
+        translated_text: str,
+        tag_map: Dict[str, str]
+    ) -> Tuple[bool, str]:
+        """
+        Strict validation of placeholders post-translation.
+
+        Validates:
+        1. Correct number of placeholders
+        2. Placeholders appear in sequential order (0, 1, 2, ...)
+
+        Deprecated: Use PlaceholderValidator.validate_strict() instead.
+
+        Args:
+            translated_text: Text with placeholders after translation
+            tag_map: Dictionary mapping placeholders to original tags
+
+        Returns:
+            Tuple of (is_valid, error_message)
+            - is_valid: True if validation passes
+            - error_message: Description of the validation failure (empty if valid)
+        """
+        # Use centralized PlaceholderValidator
+        return PlaceholderValidator.validate_strict(translated_text, tag_map)
+
+    def fix_mutated_placeholders(self, text: str, mutated_placeholders: List[Tuple[str, str]]) -> str:
+        """
+        Attempt to fix common placeholder mutations
+
+        Args:
+            text: Text with mutated placeholders
+            mutated_placeholders: List of (original, mutated) placeholder pairs
+
+        Returns:
+            Text with fixed placeholders
+        """
+        fixed_text = text
+        for original, mutated in mutated_placeholders:
+            fixed_text = fixed_text.replace(mutated, original)
+        return fixed_text
+
+

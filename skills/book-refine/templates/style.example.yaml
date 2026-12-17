@@ -1,0 +1,56 @@
+description: Chinese house style for the Lustre 2.x Operations Manual - a command-heavy system administration reference where commands, paths, parameters and component acronyms must survive verbatim while the prose reads as native Chinese.
+mode: source
+context: |-
+  Simplified Chinese technical reference translated from the English Lustre 2.x
+  Operations Manual (Oracle/Intel, 2011-2017). The reader is a Linux storage
+  administrator following procedures: they want the step, the command and the
+  consequence, in that order. Every command, path, option, parameter, error
+  string and component acronym is part of the interface and must not change.
+rules:
+- dimension: verbatim
+  instruction: Never translate or rewrap a command, option, path, device name, hostname, file name, environment variable, configuration key, error message or log excerpt; reproduce it byte for byte, including case, dashes, quotes and brackets.
+- dimension: terminology
+  instruction: Use the fixed Chinese equivalent of every component and concept from the glossary, and keep the English original of an acronym in the first sentence where it is introduced.
+- dimension: sentence_order
+  instruction: Rebuild each sentence in Chinese order - put the condition, the object or the time first and the comment last - instead of carrying the English clause order across.
+- dimension: sentence_length
+  instruction: Split an English sentence whose stacked relative clauses would land as a long chain of 的 in Chinese, and carry the connection with word order rather than with more 的.
+- dimension: procedural_clarity
+  instruction: In procedures, keep the imperative voice of each step and keep the order of steps, prerequisites and caveats exactly as the source has them; a step is never merged with the next one.
+- dimension: fidelity
+  instruction: Preserve every number, unit, limit, default value, version number and hedge exactly; never strengthen, soften or drop a claim, and never add a warning or a recommendation the source does not contain.
+- dimension: cross_references
+  instruction: Keep cross references readable - render "Chapter 9", "Section 4.2", "Figure 3.1" and "Table 5.2" with the same number and the Chinese word for the element (第 9 章、4.2 节、图 3.1、表 5.2), and never renumber anything.
+- dimension: register
+  instruction: Keep the neutral, instructional register of a vendor operations manual; no marketing adjectives, no rhetorical flourish, no added explanation of the author's intent.
+translation: |-
+  Match the following writing style in the translation. These rules describe how the text must read; they never authorize adding, removing, or altering content.
+
+  ## Setting
+
+  Simplified Chinese technical reference translated from the English Lustre 2.x Operations Manual. The reader is a Linux storage administrator following procedures and looking up parameters.
+
+  ## Style
+
+  - Never translate a command, option, path, device name, hostname, file name, environment variable, configuration key, error message or log excerpt. Reproduce it byte for byte.
+  - Use the glossary's fixed Chinese equivalent for every component and concept, and keep an acronym's English original in the sentence where it is first introduced.
+  - Rebuild each sentence in Chinese order: condition or object first, comment last.
+  - Split a sentence whose relative clauses would become a long chain of 的 in Chinese.
+  - In procedures keep the imperative voice and the source order of steps, prerequisites and caveats; never merge steps.
+  - Preserve every number, unit, limit, default and hedge exactly.
+  - Render cross references as 第 N 章、N.M 节、图 N.M、表 N.M with the source's numbers unchanged.
+  - Keep the neutral instructional register of a vendor manual.
+
+  When a rule fights the passage, keep the meaning and drop the rule.
+refinement: |-
+  This is a system administration reference, not prose to be polished for style.
+  Keep every command, parameter, path, number and cross reference exactly as the
+  draft has it; only fix what makes Chinese hard to read.
+
+  - Reorder clauses into Chinese order where the draft still follows English
+    syntax; split a sentence whose pre-nominal modifier has become a chain of 的.
+  - Keep the draft's terminology unchanged; do not "improve" a consistent term
+    into a synonym.
+  - Never touch a command line, an option, a path or an error string.
+  - Do not add emphasis, flourish or connective padding; do not delete a hedge,
+    a qualifier, a number or a unit.

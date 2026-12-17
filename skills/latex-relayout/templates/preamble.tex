@@ -1,0 +1,279 @@
+% ======================================================================
+%  Bilingual technical book — layout mirrored from
+%  ../reinforcement-learning-and-agentic-rl/content/preamble.tex
+%  (ctexbook, PingFang everywhere, centred unnumbered headings, no rules)
+%
+%  Kept from the earlier iteration:
+%    * English source paragraphs: 8.4 pt / 9.9 pt leading, grey, 0.42 line
+%      of air before, 0.95 line after.
+%    * Chinese emphasis in Kai (楷体), keywords in vermilion.
+%    * Math: LaTeX default Computer Modern serif.
+% ======================================================================
+\documentclass[11pt,a4paper,fontset=fandol,openany,oneside]{ctexbook}
+
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm,headheight=15pt]{geometry}
+\linespread{1.35}
+\setlength{\parindent}{2em}
+\usepackage{indentfirst}
+\setlength{\parskip}{0.45em}
+\emergencystretch=3em
+
+% ---------- 数学 ----------
+\usepackage{amsmath,amssymb,amsfonts,mathtools}
+% 数学保持 Computer Modern 衬线（LaTeX 默认）。
+% fontspec 会把 \mathrm 绑到正文的 PingFang，这里改回 Latin Modern Roman。
+% \mathserif must point at Latin Modern Roman on this machine; epub2tex.py rewrites
+% LMDIR/ to $(kpsewhich lmroman10-regular.otf | xargs dirname) when it copies this preamble.
+\newfontfamily\mathserif{lmroman10-regular.otf}[Path=LMDIR/]
+\renewcommand{\mathrm}[1]{{\mathserif #1}}
+\allowdisplaybreaks
+\usepackage{newunicodechar}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≠}{\ensuremath{\neq}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{÷}{\ensuremath{\div}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{∗}{\ensuremath{\ast}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{⇒}{\ensuremath{\Rightarrow}}
+\newunicodechar{⇔}{\ensuremath{\Leftrightarrow}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{∉}{\ensuremath{\notin}}
+\newunicodechar{⊂}{\ensuremath{\subset}}
+\newunicodechar{⊆}{\ensuremath{\subseteq}}
+\newunicodechar{∪}{\ensuremath{\cup}}
+\newunicodechar{∩}{\ensuremath{\cap}}
+\newunicodechar{∞}{\ensuremath{\infty}}
+\newunicodechar{∂}{\ensuremath{\partial}}
+\newunicodechar{∇}{\ensuremath{\nabla}}
+\newunicodechar{√}{\ensuremath{\surd}}
+\newunicodechar{∝}{\ensuremath{\propto}}
+\newunicodechar{∑}{\ensuremath{\sum}}
+\newunicodechar{∏}{\ensuremath{\prod}}
+\newunicodechar{✓}{\ensuremath{\checkmark}}
+\newunicodechar{✗}{\ensuremath{\times}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+
+% ---------- 列表 / 表格 / 图 ----------
+\usepackage{enumitem}
+\setlist[itemize,1]{itemsep=6pt,topsep=4pt,parsep=0pt,partopsep=0pt}
+\setlist[itemize,2]{itemsep=2pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+\setlist[enumerate,1]{itemsep=6pt,topsep=4pt,parsep=0pt,partopsep=0pt}
+\usepackage{array,longtable,booktabs,tabularx,xltabular,multirow,makecell}
+\usepackage{graphicx}
+\graphicspath{{../images/}{./}}
+\usepackage{adjustbox}
+\usepackage{needspace}
+\usepackage{multicol}
+\usepackage[most]{tcolorbox}
+\usepackage{ragged2e}
+\usepackage{caption}
+\usepackage{listings}
+
+% ---------- 超链接 / 页眉页脚 ----------
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=black,citecolor=black,bookmarks=true,bookmarksnumbered=false,bookmarksopen=true,bookmarksopenlevel=1]{hyperref}
+\usepackage{url}
+\usepackage{fancyhdr}
+% 页眉：左侧当前小节标题（小节首页不显示），右侧页码
+\newcommand{\currentsec}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{engray}\currentsec}
+\fancyhead[R]{\footnotesize\color{engray}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+% 小节首页：只留页码
+\fancypagestyle{secfirst}{\fancyhf{}%
+  \fancyhead[R]{\footnotesize\color{engray}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- 颜色与字体 ----------
+\definecolor{structurecolor}{HTML}{000000}
+\definecolor{accentdark}{HTML}{000000}
+\definecolor{accent}{HTML}{000000}
+\definecolor{accent2}{HTML}{000000}
+\definecolor{engray}{HTML}{5E6871}
+
+% ---------- 强调色（加粗 + 斜体）----------
+% 所有"强调"统一为 RGB 8/72/178：加粗（中文与英文、标题、\kw、\screenkw、
+% 表头、callout 标题）与斜体（英文 \itshape/\textit/\emph、中文楷体 \zhit）。
+% 只挂两个字体命令，全书不需要逐处改：
+%   \bfseries 追加颜色 -> 覆盖 \textbf 与各处显式 \bfseries
+%   \itshape  追加颜色 -> 覆盖 \textit 与 \emph（\em 内部走 \itshape）
+% 数学斜体（$x$）不动，它属于公式排版而不是强调。\color 在表格单元、
+% tcolorbox 标题、titlesec、目录里都是安全的。
+\definecolor{stressblue}{RGB}{8,72,178}
+% The hooks must run after fontspec/ctex have (re)defined \bfseries and \itshape,
+% so they go in \AtBeginDocument; a plain \renewcommand here gets overwritten by
+% \setmainfont and silently does nothing to italics.
+\AtBeginDocument{%
+  \let\plainbfseries\bfseries
+  \renewcommand{\bfseries}{\plainbfseries\color{stressblue}}%
+  \let\plainitshape\itshape
+  \renewcommand{\itshape}{\plainitshape\color{stressblue}}%
+}
+
+\definecolor{notebg}{HTML}{FFFFFF}
+\definecolor{tipbg}{HTML}{FFFFFF}
+\definecolor{boxrule}{HTML}{BFBFBF}
+
+\usepackage{fontspec}
+\setmainfont{PingFangSC-Regular.ttf}[Path=FONTDIR/,
+  BoldFont=PingFangSC-Semibold.ttf,
+  ItalicFont=PingFangSC-Regular.ttf, ItalicFeatures={FakeSlant=0.18}]
+\setCJKmainfont{PingFangSC-Regular.ttf}[Path=FONTDIR/,
+  BoldFont=PingFangSC-Semibold.ttf,
+  ItalicFont=KaitiSC-Regular.ttf,
+  BoldItalicFont=KaitiSC-Bold.ttf]
+\setCJKsansfont{PingFangSC-Regular.ttf}[Path=FONTDIR/, BoldFont=PingFangSC-Semibold.ttf]
+\setmonofont{Menlo}[Scale=0.90]
+% 中文强调用楷体
+\newCJKfontfamily\kaifamily{KaitiSC-Regular.ttf}[Path=FONTDIR/,Scale=1.10,FakeBold=0.30]
+% ---------- 版本信息（标题页）----------
+% \isoToday = 构建当天；\editionline = 版本说明，中文版由 make_zh_edition.py 改写
+\makeatletter
+\newcommand{\isoToday}{\the\year-\ifnum\month<10 0\fi\number\month-\ifnum\day<10 0\fi\number\day}
+\makeatother
+\newcommand{\editionline}{中英双语 · LaTeX 重排版}
+
+\newcommand{\zhit}[1]{{\kaifamily\color{stressblue}\relax #1}}
+
+% ---------- 标题与目录层级 ----------
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{-2}
+% 表格页行间胶水不随页面拉伸（\flushbottom 会把 longtable 行拉开）
+\raggedbottom
+% The book runs past 1000 pages, so a four-digit page number is wider than
+% LaTeX's default \@pnumwidth (1.55em) and every TOC line overflowed by ~2.3pt.
+\makeatletter
+\renewcommand{\@pnumwidth}{2.6em}
+\renewcommand{\@tocrmarg}{3.3em}
+\makeatother
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\Huge\bfseries\centering}{}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{1.6em}
+\titleformat{\section}[block]{\Large\bfseries\centering}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.6em plus .3em minus .2em}{0.5em}
+\titleformat{\subsection}[block]{\large\bfseries\centering}{}{0em}{}
+\titlespacing*{\subsection}{0pt}{1.2em plus .2em minus .1em}{0.4em}
+
+% ---------- 双语排版 ----------
+\newcommand{\zhstyle}{\normalsize\color{black}}
+\newcommand{\enstyle}{\linespread{1}\fontsize{8.4}{9.9}\selectfont\color{engray}}
+\newlength{\zhline}
+\AtBeginDocument{\setlength{\zhline}{\baselineskip}}
+
+\newenvironment{zhblock}{\par\begingroup\zhstyle\color{black}}{\par\endgroup}
+\newenvironment{enblock}{\par\nopagebreak[3]\vspace{0.42\zhline}\begingroup\enstyle
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}}{\par\endgroup\vspace{0.95\zhline}}
+\newcommand{\bi}[2]{\begin{zhblock}#1\end{zhblock}\begin{enblock}#2\end{enblock}}
+\newcommand{\bili}[2]{\begin{zhblock}#1\end{zhblock}%
+  \par\nopagebreak[3]\vspace{0.30\zhline}\begingroup\enstyle\setlength{\parindent}{0pt}%
+  #2\par\endgroup\vspace{0.30\zhline}}
+
+% 章节标题：居中、不带自动编号；中文标题下加一行灰色英文原名
+\newcommand{\bichap}[3]{%
+  \clearpage
+  \thispagestyle{empty}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{第 #1 章\quad #3}%
+  \markboth{#3}{#3}%
+  \chapter*{第 #1 章\quad #3}%
+  \vspace{-0.2em}
+  {\centering\enstyle #2\par}%
+  \vspace{0.9em}%
+}
+\newcommand{\bisec}[3]{%
+  \phantomsection
+  \thispagestyle{secfirst}%   本节首页不重复标题
+  \gdef\currentsec{#3}%       之后各页页眉显示本节标题
+  \addcontentsline{toc}{section}{#1\quad #3}%
+  \section*{#1\quad #3}%
+  \vspace{-0.35em}{\centering\enstyle #2\par}\vspace{0.35em}%
+}
+\newcommand{\bisub}[3]{%
+  \phantomsection
+  \thispagestyle{secfirst}%
+  \gdef\currentsec{#3}%
+  \addcontentsline{toc}{subsection}{#3}%
+  \subsection*{#3}%
+  \vspace{-0.30em}{\centering\enstyle #2\par}\vspace{0.30em}%
+}
+\newcommand{\bimatter}[2]{%
+  \clearpage\thispagestyle{empty}\phantomsection
+  \addcontentsline{toc}{chapter}{#1}%
+  \chapter*{#1}%
+  \gdef\currentsec{#1}%   % the running header is driven by \currentsec, not by marks
+  \markboth{#1}{#1}%
+  \vspace{-0.2em}{\centering\enstyle #2\par}\vspace{0.8em}%
+}
+
+% ---------- 行内元素 ----------
+\newcommand{\kw}[1]{{\bfseries #1}}
+\newcommand{\screenkw}[1]{{\bfseries #1}}
+\newcommand{\code}[1]{{\ttfamily\small #1}}
+\newcommand{\inlimg}[2]{\raisebox{-0.3em}{\includegraphics[height=#1pt]{#2}}}
+\newcommand{\eqlabel}[1]{{\footnotesize\color{engray}(#1)}}
+
+% ---------- 表格 ----------
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcommand{\thcell}[2]{{\bfseries#1\par}%
+  \vspace{1pt}{\linespread{1}\fontsize{7.8}{9.2}\selectfont\color{engray}#2\par}}
+\newcommand{\tdcell}[2]{{\small #1\par}%
+  \vspace{0.5pt}{\linespread{1}\fontsize{7.8}{9.2}\selectfont\color{engray}#2\par}}
+\newcommand{\tabcaption}[2]{%
+  \par\vspace{0.5em}%
+  {\centering\begin{minipage}{\linewidth}\centering
+   {\bfseries\small#1\par}\vspace{1pt}{\fontsize{8}{10}\selectfont\color{engray}#2\par}
+   \end{minipage}\par}\vspace{0.35em}}
+\renewcommand{\arraystretch}{1.25}
+% Table caption as the first row of an xltabular. Kept in a macro on purpose:
+% tabularx scans the table body up to the next literal \end token, so a literal
+% \end{minipage} inside the body aborts it with "Argument of \TX@get@body has an
+% extra }" — 112 tables in this book were broken that way.
+\newcommand{\bitabcaption}[2]{\begin{minipage}{\linewidth}\centering
+  {\sffamily\bfseries\small\color{accentdark}#1\par}\vspace{1pt}%
+  {\fontsize{8}{10}\selectfont\color{engray}#2\par}\end{minipage}}
+
+
+% ---------- 提示框 ----------
+\newtcolorbox{notebox}[2]{enhanced,breakable,frame hidden,colback=white,
+  borderline west={1pt}{0pt}{black!22}, left=11pt,right=0pt,top=4pt,bottom=4pt,
+  before skip=0.75em,after skip=0.75em,fontupper=\normalsize\color{black},
+  title={\bfseries #1\ifx\relax#2\relax\else\hspace{0.6em}%
+    {\footnotesize\mdseries\color{engray}#2}\fi},
+  colbacktitle=white,coltitle=black,fonttitle=\normalsize,attach title to upper={\par}}
+\newtcolorbox{tipbox}[2]{enhanced,breakable,frame hidden,colback=white,
+  borderline west={1pt}{0pt}{black!22}, left=11pt,right=0pt,top=4pt,bottom=4pt,
+  before skip=0.75em,after skip=0.75em,fontupper=\normalsize\color{black},
+  title={\bfseries #1\ifx\relax#2\relax\else\hspace{0.6em}%
+    {\footnotesize\mdseries\color{engray}#2}\fi},
+  colbacktitle=white,coltitle=black,fonttitle=\normalsize,attach title to upper={\par}}
+
+% ---------- 代码 ----------
+\lstset{basicstyle=\ttfamily\small\color{black},breaklines=true,columns=flexible,
+  keepspaces=true,showstringspaces=false,frame=none,
+  aboveskip=6pt,belowskip=7pt,extendedchars=true,inputencoding=utf8}
+\newenvironment{codebox}{\par\vspace{0.35em}\color{black}}{\par\vspace{0.55em}}
+
+% ---------- 图 ----------
+\newcommand{\bifig}[4][\linewidth]{%
+  \par\vspace{0.55em}%
+  \begin{center}\includegraphics[width=#1,height=0.44\textheight,keepaspectratio]{#2}\end{center}%
+  \begin{minipage}{\linewidth}\centering
+    {\bfseries\small #3\par}\vspace{1pt}{\fontsize{8}{10}\selectfont\color{engray}#4\par}
+  \end{minipage}\par\vspace{0.75em}}
+\newcommand{\bifigraw}[2][\linewidth]{%
+  \par\vspace{0.55em}\begin{center}\includegraphics[width=#1,height=0.44\textheight,keepaspectratio]{#2}\end{center}\par\vspace{0.65em}}
+\newcommand{\eqimg}[2][0.9\linewidth]{%
+  \par\vspace{0.45em}\begin{center}\includegraphics[width=#1,height=0.28\textheight,keepaspectratio]{#2}\end{center}\vspace{0.35em}\par}
+
+% ---------- 索引 ----------
+\newcommand{\indexhead}[1]{\par\vspace{0.8em}{\bfseries #1}\par\vspace{0.25em}}

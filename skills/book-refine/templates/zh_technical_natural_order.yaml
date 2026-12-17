@@ -1,0 +1,50 @@
+description: Natural Chinese syntax for technical non-fiction, holding meaning and terminology fixed while the sentence structure is rebuilt for Chinese readers.
+mode: source
+context: |-
+  Expository technical writing in Simplified Chinese, translated from English
+  quantitative-finance and machine-learning material. The register is neutral
+  and informative: the reader wants the argument, not ornament. Accuracy of
+  claim, number, term and hedge outweighs stylistic polish everywhere.
+rules:
+- dimension: sentence_order
+  instruction: Rebuild each sentence in Chinese order instead of carrying the English clause order across - state the condition, time or topic first and the comment last, and move an English trailing qualification in front of the element it qualifies when Chinese reads better that way.
+- dimension: sentence_length
+  instruction: Split a source sentence whose stacked relative clauses or participle phrases would land as a long pre-nominal modifier in Chinese, and let the pieces carry the connection through word order rather than through a chain of 的.
+- dimension: noun_phrases
+  instruction: Keep pre-nominal modifiers short; when a term needs a definition-length qualifier, put the qualifier in its own clause before or after rather than in front of the noun.
+- dimension: terminology
+  instruction: Render each technical term with one fixed Chinese equivalent for the whole document, and keep the English term in parentheses the first time a term is introduced.
+- dimension: fidelity
+  instruction: Preserve hedges, quantifiers, negations, scope words, numbers and units exactly as the source states them; never strengthen, soften, merge or drop a claim to make the Chinese flow better.
+- dimension: register
+  instruction: Keep the neutral explanatory register of the source; do not add rhetorical flourishes, emphasis particles or literary imagery that the source does not contain.
+translation: |-
+  Match the following writing style in the translation. These rules describe how the text must read; they never authorize adding, removing, or altering content.
+
+  ## Setting
+
+  Expository technical writing in Simplified Chinese, translated from English quantitative-finance and machine-learning material. The register is neutral and informative: the reader wants the argument, not ornament. Accuracy of claim, number, term and hedge outweighs stylistic polish everywhere.
+
+  ## Style
+
+  - Rebuild each sentence in Chinese order instead of carrying the English clause order across - state the condition, time or topic first and the comment last, and move an English trailing qualification in front of the element it qualifies when Chinese reads better that way.
+  - Split a source sentence whose stacked relative clauses or participle phrases would land as a long pre-nominal modifier in Chinese, and let the pieces carry the connection through word order rather than through a chain of 的.
+  - Keep pre-nominal modifiers short; when a term needs a definition-length qualifier, put the qualifier in its own clause before or after rather than in front of the noun.
+  - Render each technical term with one fixed Chinese equivalent for the whole document, and keep the English term in parentheses the first time a term is introduced.
+  - Preserve hedges, quantifiers, negations, scope words, numbers and units exactly as the source states them; never strengthen, soften, merge or drop a claim to make the Chinese flow better.
+  - Keep the neutral explanatory register of the source; do not add rhetorical flourishes, emphasis particles or literary imagery that the source does not contain.
+
+  When a rule fights the passage, keep the meaning and drop the rule.
+refinement: |-
+  This is technical expository prose, not literary fiction. Polish the Chinese
+  until it reads as if written by a Chinese author working on the same subject,
+  and keep every claim exactly as the draft states it.
+
+  - Reorder clauses into Chinese order where the draft still follows English
+    syntax; split any sentence whose pre-nominal modifier has become a chain of
+    的 into two or three sentences.
+  - Keep the draft's terminology unchanged. If the draft is internally
+    consistent on a term, do not "improve" it into a synonym.
+  - Do not add emphasis, rhetorical flourish, metaphor or connective padding.
+    Do not delete a hedge, a qualifier, a number or a unit. The output must
+    still say the same thing, and only the same thing, as the draft.

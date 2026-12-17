@@ -1,0 +1,6293 @@
+/* ========================================
+   Design tokens (light theme)
+   ======================================== */
+
+:root {
+    /* Calm palette: warm paper page, white card surface, slate-ink accent.
+       The accent is the only saturated colour and is reserved for tier-1
+       surfaces (see "Design note — importance tiers" before the Layout section). */
+    --primary-light: #3e5a78;
+    --primary-light-hover: #2c405a;
+    --background-light: #fffdf9;
+    --background-outer: #f4efe8;
+    --background-inset: #faf7f2;
+    --text-dark: #1f2a33;
+    --text-muted-light: #6a6760;
+    --text-faint: #8c877e;
+    --border-light: #e4dcd0;
+    --border-strong: #d6cdbf;
+    --primary-tint: rgba(62, 90, 120, 0.06);
+    --primary-tint-border: rgba(62, 90, 120, 0.45);
+    --success-light: #0d7d8a;
+    --success-light-bg: rgba(13, 125, 138, 0.1);
+    --info-light: #0d6efd;
+    --info-light-bg: #e0edff;
+    /* Danger palette — shared by .btn-danger, the Fallbacks card alert
+       state, and the inline recommendation panel so all "stop / attention"
+       surfaces stay visually consistent. */
+    --danger-light: #ef4444;
+    --danger-light-hover: #dc2626;
+    --danger-light-border: #dc2626;
+    /* Tinted surface + readable ink for the same brick red, used by the
+       pre-flight "source and target language are identical" card. Mirrors the
+       amber pair below so the two escalation levels are built the same way. */
+    --danger-light-bg: rgba(239, 68, 68, 0.12);
+    --danger-light-text: #b91c1c;
+    /* Warning/amber palette — same amber already used ad hoc by
+       .sample-warning and the glossary "is-warning" card (#f59e0b / #92400e),
+       now named so the pre-flight zone's warning card can consume it without
+       repeating the literal hex. */
+    --warning-light: #f59e0b;
+    --warning-light-bg: rgba(245, 158, 11, 0.12);
+    --warning-light-border: #f59e0b;
+    --warning-light-text: #92400e;
+
+    --shadow-soft: 0 10px 24px -20px rgba(40, 50, 60, 0.35);
+
+    /* Active-option chips in the pre-flight summary (settings-summary.js).
+       A single treatment for all of them: every chip says "this run uses X",
+       they are not seven different kinds of thing, so hue carried no
+       information and only added noise under the Start button. They now wear
+       .btn-primary's clothes (white on solid primary), at chip size.
+       Written against --primary-light rather than a literal, so the dark
+       theme's lighter blue applies with no separate override. */
+    --option-chip-bg: transparent;
+    --option-chip-fg: var(--text-muted-light);
+    --option-chip-border: var(--border-strong);
+
+    /* Provider / model / languages chips, same row. Ink instead of blue so
+       what the run *is* stays ahead of what the run *uses*. A slate charcoal
+       rather than a flat black: it carries the same blue cast as --text-dark
+       (#1f2a3a), so the row belongs to the palette instead of punching a hole
+       in it. */
+    --llm-chip-bg: #ece6dc;
+    --llm-chip-fg: var(--text-dark);
+
+    /* Typography.
+       --font-text  reading face, inherited by the whole page.
+       --font-ui    interface chrome (labels, buttons, tabs, badges).
+       Both point at Spectral today. Setting --font-ui to var(--font-sans)
+       switches the app to the hybrid setup in one line: serif for what is
+       read, Inter for what is operated. */
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-serif: "Spectral", Georgia, 'Times New Roman', serif;
+    --font-text: var(--font-sans);
+    --font-ui: var(--font-sans);
+    /* Book content only (translation preview, completion excerpts). */
+    --font-reading: var(--font-serif);
+
+    /* Vertical density. One knob: every vertical padding and margin that
+       reads var(--ui-density-y) is its original measurement multiplied by
+       this factor (1 = original roomy spacing, 0.7 = current). Only the
+       vertical axis uses it; horizontal padding keeps its breathing room. */
+    --ui-density-y: 0.7;
+    /* Height of a single-line control, derived from the knob and floored so
+       a field never drops below a usable height. Exposed as a token because
+       the box height and the line-height that centres its text must never
+       drift apart. */
+    --ui-control-h: max(1.9rem, calc(2.75rem * var(--ui-density-y)));
+
+    /* Translation preview height (based on MAX_TOKENS_PER_CHUNK) */
+    /* Default: 300px for 450 tokens. Formula: (tokens / 450) * 300 */
+    /* Min: 120px, Max: 400px */
+    --preview-height: 300px;
+}
+
+/* ========================================
+   Dark Mode Theme
+   ======================================== */
+
+html.dark {
+    /* Dark calm palette: warm charcoal page, slightly lifted card, a lighter
+       slate accent that still carries white button text. */
+    --primary-light: #557599;
+    --primary-light-hover: #6a8bb0;
+    --background-light: #1f2328;
+    --background-outer: #16191d;
+    --background-inset: #1a1d21;
+    --text-dark: #e7e3dc;
+    --text-muted-light: #a39e95;
+    --text-faint: #7d786f;
+    --border-light: #343a42;
+    --border-strong: #454c55;
+    --primary-tint: rgba(120, 155, 195, 0.08);
+    --primary-tint-border: rgba(140, 170, 205, 0.5);
+    --success-light: #3fb3c0;
+    --success-light-bg: rgba(63, 179, 192, 0.15);
+    --info-light: #60a5fa;
+    --info-light-bg: #1a1a2a;
+    /* Slightly darker red in dark mode so the saturated solid fill does not
+       glare against a dim background. */
+    --danger-light: #dc2626;
+    --danger-light-hover: #b91c1c;
+    --danger-light-border: #b91c1c;
+    /* Higher alpha and a lighter ink for the same reason as the amber pair
+       below: the tint has to stay visible on #2a2a2a and #b91c1c text would not
+       be readable on it. Same red as .sample-warning-error's dark variant. */
+    --danger-light-bg: rgba(239, 68, 68, 0.18);
+    --danger-light-text: #fca5a5;
+    /* Slightly higher alpha than light mode so the tint stays visible against
+       the dark card background; text switches to the lighter amber used by
+       .sample-warning's dark variant so it stays readable on #2a2a2a. */
+    --warning-light: #f59e0b;
+    --warning-light-bg: rgba(245, 158, 11, 0.16);
+    --warning-light-border: #f59e0b;
+    --warning-light-text: #fbbf24;
+
+    --shadow-soft: 0 10px 24px -20px rgba(0, 0, 0, 0.6);
+
+    /* No --option-chip-* override here on purpose: the chips are defined in
+       terms of --primary-light, which this block already re-points.
+       The LLM chip does need one: the light-theme charcoal is a hair darker
+       than the #2a2a2a card it would sit on, so it would read as a hole
+       rather than as a chip. Lifted just above the card instead. */
+    --llm-chip-bg: #2b3037;
+}
+
+/* background-color, not the `background` shorthand: the shorthand also
+   resets background-image, which wiped the chevron select.form-control draws
+   and left every dark-mode <select> looking like a plain text box. */
+html.dark .form-control {
+    background-color: var(--background-inset);
+    color: var(--text-dark);
+}
+
+html.dark .neu-inset-light .form-control {
+    background-color: var(--background-inset);
+}
+
+html.dark .form-control:focus {
+    background-color: var(--background-inset);
+}
+
+html.dark .form-control::placeholder {
+    color: var(--text-faint);
+}
+
+html.dark .file-table thead tr {
+    background: rgba(136, 136, 136, 0.1);
+}
+
+html.dark .file-table tbody tr:hover {
+    background: rgba(136, 136, 136, 0.05);
+}
+
+html.dark .message.error {
+    background: #2d1f1f;
+    border-color: #7f1d1d;
+    color: #fca5a5;
+}
+
+html.dark .message.success {
+    background: var(--success-light-bg);
+    border-color: transparent;
+    color: var(--success-ink);
+}
+
+html.dark .message.info {
+    background: #1e3a5f;
+    border-color: #1e40af;
+    color: #93c5fd;
+}
+
+html.dark #ttsOptions {
+    background: var(--success-light-bg);
+    border-color: color-mix(in srgb, var(--success-light) 40%, transparent);
+}
+
+html.dark .log-entry.log-summary-detailed {
+    background: var(--background-inset);
+    border-color: rgba(136, 136, 136, 0.3);
+    border-left-color: var(--primary-light);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    /* Scrollbars are hidden app-wide (Firefox, then IE/Edge Legacy); the
+       few scrolling panels that need one opt back in. */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+body {
+    background-color: var(--background-outer);
+    color: var(--text-dark);
+    font-family: var(--font-text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    padding: calc(20px * var(--ui-density-y)) 20px;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ========================================
+   Surfaces
+   The neu-* class names are historical (the app used to draw neumorphic
+   relief); they now only paint a flat surface and a hairline border.
+   ======================================== */
+
+/* Raised card surface (JS: sample column cards). */
+.neu-card-light {
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+}
+
+/* Field frame: the hairline box around every form control. */
+.neu-inset-light {
+    background: var(--background-light);
+    box-shadow: none;
+    border: 1px solid var(--border-strong);
+    transition: all 0.3s ease;
+}
+
+html.dark .neu-inset-light {
+    background: var(--background-inset);
+}
+
+.neu-inset-light:hover {
+    border-color: var(--text-faint);
+    box-shadow: none;
+}
+
+.neu-inset-light:focus-within {
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px var(--primary-tint);
+}
+
+/* T1: the target language is the choice the user actually makes; the
+   source is usually auto-detected. */
+.neu-inset-light:has(#targetLang) {
+    border-color: var(--primary-light);
+}
+
+/* ========================================
+   Design note — importance tiers
+
+   Every element of the Translate flow is ranked, and its visual weight
+   follows its rank rather than its position in the markup:
+
+   T1  Act      language pickers, drop zone, Start, progress bar.
+                White card surface, 15-17px type, the only place the
+                accent colour is used as a fill.
+   T2  Check    file list, run figures, Pause/Interrupt, card titles.
+                13-14px ink, hairline controls.
+   T3  Tune     per-run options, the "already translated" zone, the
+                activity log. 12-13px muted text, no elevation.
+   T4  Chrome   tab nav, LLM status, UI language, theme, version.
+                11-13px, ghost controls, faint grey.
+
+   Escalation: a T3/T4 item moves up only while it needs attention
+   (LLM disconnected, fallback chunks), through state classes that
+   already exist (.status-dot.disconnected, .stat-card-critical).
+   ======================================== */
+
+/* ========================================
+   Layout
+   ======================================== */
+
+.container {
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+/* ========================================
+   Header (tier-4 chrome: LLM status, UI language, theme, version)
+   ======================================== */
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.25rem 1.5rem;
+    padding: 0.35rem 0.25rem 0;
+    margin-bottom: 0.75rem;
+    background: var(--background-outer);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.header #themeToggleBtn {
+    min-width: 1.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--text-faint);
+    transition: all 0.3s ease;
+}
+
+.header #themeToggleBtn:hover {
+    transform: none;
+    color: var(--text-dark);
+    background: var(--primary-tint);
+}
+
+.header #themeToggleBtn .material-symbols-outlined {
+    font-size: 1rem;
+    transition: transform 0.3s ease;
+}
+
+.header .logo-section {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.header .logo-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.header .logo-icon .material-symbols-outlined {
+    color: var(--primary-light);
+    font-size: 2rem;
+}
+
+.header img {
+    max-width: 200px;
+    height: auto;
+}
+
+.header .logo-text h2 {
+    color: var(--text-dark);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+.header .logo-text p {
+    display: none;
+}
+
+.header .logo-text .app-version {
+    color: var(--text-faint);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    margin-left: 0.35rem;
+    vertical-align: middle;
+}
+
+.header .status-section {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    margin-left: auto;
+}
+
+/* Stacked header, set by js/ui/header-layout.js when the tabs no longer fit
+   beside the logo and the status: logo + status on the first row, the tabs
+   alone on a full-width row below, never wrapping. The mobile breakpoint
+   applies the same layout without waiting for the script. */
+.header.header-stacked {
+    row-gap: 0;
+}
+
+.header.header-stacked .logo-section {
+    order: 1;
+}
+
+.header.header-stacked .status-section {
+    order: 2;
+    margin-left: auto;
+    min-width: 0;
+}
+
+/* .header prefix: the template's inline <style> also targets #topTabNav
+   and loads after this file. */
+.header.header-stacked #topTabNav {
+    order: 3;
+    flex: 0 0 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.header.header-stacked #topTabNav::-webkit-scrollbar {
+    display: none;
+}
+
+.header .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.5rem 0 0;
+}
+
+.header .header-lang-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.4rem;
+    height: 1.75rem;
+    background: transparent;
+    border: 0;
+    color: var(--text-faint);
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    cursor: pointer;
+}
+
+.header .header-lang-wrapper:hover,
+.header .header-lang-wrapper:focus-within {
+    color: var(--text-dark);
+    background: var(--primary-tint);
+}
+
+.header .header-lang-icon {
+    font-size: 0.9rem;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.header .header-lang-display {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    pointer-events: none;
+    min-width: 1.1rem;
+    text-align: center;
+}
+
+.header .header-lang-caret {
+    display: none;
+}
+
+/* Top tabs. Their look lives in the template's inline <style> block,
+   which loads after this file; only the typeface and the compact vertical
+   padding are set here, and the padding needs !important to win over the
+   template's own `padding` shorthand. */
+.tab-nav .tab-btn {
+    font-family: var(--font-ui);
+    padding-top: calc(0.6rem * var(--ui-density-y)) !important;
+    padding-bottom: calc(0.6rem * var(--ui-density-y)) !important;
+}
+
+.header .header-lang-select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    padding: 0;
+    margin: 0;
+    font-family: inherit;
+    font-size: 0.72rem;
+    color: transparent;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.header .header-lang-select:focus-visible + * ,
+.header .header-lang-wrapper:focus-within {
+    outline: none;
+}
+
+.header .header-lang-select option {
+    color: var(--text-dark);
+    background: var(--background-light);
+    font-size: 0.9rem;
+    padding: 0.4rem 0.6rem;
+}
+
+.header .status-indicator .status-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    background-color: #6b7280;
+    transition: background-color 0.3s ease;
+}
+
+/* Status dot states. Only the two failure states pulse; the generic
+   .status-dot.checking animation must stay switched off here. */
+.header .status-indicator .status-dot.checking {
+    background-color: #6b7280;
+    animation: none;
+}
+
+.header .status-indicator .status-dot.connected {
+    background-color: var(--success-light);
+    animation: none;
+}
+
+.header .status-indicator .status-dot.disconnected {
+    background-color: #dc2626;
+    animation: pulse-red 2s infinite;
+}
+
+.header .status-indicator .status-dot.error {
+    background-color: #f59e0b;
+    animation: pulse-orange 2s infinite;
+}
+
+.header .status-indicator .status-dot.waiting {
+    background-color: #6b7280;
+    animation: none;
+}
+
+.header .status-indicator span {
+    font-size: 0.75rem;
+    font-family: var(--font-ui);
+    color: var(--text-muted-light);
+    transition: color 0.3s ease;
+    min-width: 0;
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Escalation: a broken connection is the one header fact worth reading. */
+.header .status-indicator:has(.status-dot.disconnected) span {
+    color: var(--danger-light-text);
+    font-weight: 600;
+}
+
+.header .status-indicator:has(.status-dot.error) span {
+    color: var(--warning-light-text);
+    font-weight: 600;
+}
+
+/* ========================================
+   Main Card
+   ======================================== */
+
+.main-card {
+    background: var(--background-light);
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--border-light);
+    overflow: hidden;
+    margin-bottom: calc(2rem * var(--ui-density-y));
+}
+
+.card-header {
+    background: var(--background-light);
+    padding: calc(2rem * var(--ui-density-y)) 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.card-header .material-symbols-outlined {
+    color: var(--text-muted-light);
+    font-size: 1.15rem;
+}
+
+.card-header h2 {
+    color: var(--text-dark);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.card-body {
+    padding: calc(2rem * var(--ui-density-y)) 1.25rem;
+    color: var(--text-dark);
+}
+
+/* ========================================
+   Form Controls
+   ======================================== */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.5rem * var(--ui-density-y));
+}
+
+.form-group label {
+    color: var(--text-muted-light);
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    padding-left: 0.125rem;
+}
+
+/* Prompt-options checkbox rows: shared layout for all toggles
+   (Polish, Bilingual, Plain Text Mode, Text Cleanup, Disable Auto-Pause). */
+.option-item {
+    margin-bottom: calc(15px * var(--ui-density-y));
+}
+
+.option-item__label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    /* Reset inherited form-group label styling so titles/descriptions stay
+       in normal case at a readable, uniform size. */
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+    padding-left: 0;
+}
+
+.option-item__title {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-dark);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.option-item__description {
+    margin: 4px 0 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--text-muted-light);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.option-item__description code {
+    font-size: inherit;
+}
+
+/* Dependent option nested under its parent (e.g. Keep italics under Plain
+   Text Mode). Dimmed and not clickable while the parent is off. */
+.option-item--sub {
+    margin-top: calc(-8px * var(--ui-density-y));
+    margin-left: 26px;
+}
+
+.option-item--disabled {
+    opacity: 0.5;
+}
+
+.option-item--disabled .option-item__label {
+    cursor: not-allowed;
+}
+
+.form-control {
+    width: 100%;
+    box-sizing: border-box;
+    display: block;
+    /* Single-line controls fake their vertical centring with
+       line-height = height, so both read the same token. Textareas get
+       their multi-line geometry back below. */
+    height: var(--ui-control-h);
+    min-height: var(--ui-control-h);
+    max-height: var(--ui-control-h);
+    padding: 0 1.25rem;
+    margin: 0;
+    background: #ffffff;
+    border: none;
+    color: #1a1a1a;
+    font-size: 1rem;
+    font-family: var(--font-text);
+    line-height: var(--ui-control-h);
+    transition: all 0.3s;
+    vertical-align: middle;
+}
+
+/* Native form controls have UA-specific intrinsic sizing.
+   Explicit rules force <input> and <select> to identical box geometry. */
+input.form-control,
+select.form-control {
+    height: var(--ui-control-h);
+    min-height: var(--ui-control-h);
+    max-height: var(--ui-control-h);
+    line-height: var(--ui-control-h);
+    padding: 0 1.25rem;
+}
+
+/* Tier 1: the two language pickers are the first decision of a run, so
+   they get a taller box and larger type than ordinary fields (their
+   weight lives with the other field weights, in the input-weight layer). */
+#sourceLang,
+#targetLang {
+    height: 2.75rem;
+    min-height: 2.75rem;
+    max-height: 2.75rem;
+    line-height: 2.75rem;
+    font-size: 1.0625rem;
+}
+
+.neu-inset-light .form-control {
+    background: #ffffff;
+}
+
+/* The single-line geometry of .form-control (fixed 2.75rem height and
+   line-height) must not apply to multi-line fields: it pinned every
+   textarea to one line and made it impossible to enlarge. `rows` sets the
+   initial height; the user can drag it taller. */
+textarea.form-control {
+    height: auto;
+    min-height: 4.5rem;
+    max-height: none;
+    line-height: 1.5;
+    padding: 0.75rem 1.25rem;
+    resize: vertical;
+}
+
+.form-control:focus {
+    outline: none;
+    background: #ffffff;
+}
+
+.form-control::placeholder {
+    color: #9ca3af;
+    font-weight: 400;
+}
+
+select.form-control {
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1.2em;
+    padding-right: 3rem;
+}
+
+/* ========================================
+   Buttons
+   ======================================== */
+
+.btn {
+    padding: 0.75rem 1.25rem;
+    border: none;
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    letter-spacing: 0;
+}
+
+/* Compact vertical rhythm for regular buttons. Kept !important on purpose:
+   many buttons in the template and in the JS modules carry an inline
+   padding that this must override. .btn-sm, the glossary toolbar buttons
+   and the theme toggle size themselves. */
+.btn:not(.btn-sm):not(.glossary-toolbar-btn):not(#themeToggleBtn) {
+    padding-top: calc(0.75rem * var(--ui-density-y)) !important;
+    padding-bottom: calc(0.75rem * var(--ui-density-y)) !important;
+}
+
+.btn-primary {
+    background: var(--primary-light);
+    color: white;
+    box-shadow: none;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--primary-light-hover);
+}
+
+.btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-secondary {
+    background: var(--background-light);
+    color: var(--text-dark);
+    box-shadow: none;
+    border: 1px solid var(--border-strong);
+}
+
+.btn-secondary:hover {
+    border-color: var(--text-faint);
+}
+
+/* T2 destructive: outlined, findable without competing with Start. */
+.btn-danger {
+    background: transparent;
+    color: var(--danger-light-text);
+    border: 1px solid var(--danger-light);
+    box-shadow: none;
+}
+
+.btn-danger:hover {
+    background: var(--danger-light-bg);
+}
+
+/* .btn-launch (colour, see the theme block) marks every button that starts
+   a run: translation, sample, extraction, audio generation, resume.
+   .btn-launch--hero is the size of the one big button of a screen
+   (Translate: Start, Sample: Run). */
+.btn-launch--hero {
+    min-height: 2.75rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    font-size: 0.9375rem;
+    box-shadow: 0 6px 14px -8px rgba(40, 58, 82, 0.6);
+}
+
+.btn-launch--hero:disabled {
+    box-shadow: none;
+}
+
+/* Compact variant, for buttons that sit inside a row of text rather than in a
+   footer. The class was already used in the template before it had any rule of
+   its own, so those call sites carried per-button inline padding; their inline
+   values still win here, this only gives the class a sane default. */
+.btn-sm {
+    padding: 0.35rem 0.7rem;
+}
+
+/* ========================================
+   File Upload Area
+   ======================================== */
+
+.file-upload {
+    margin: 1rem 0 0.5rem;
+    padding: 1.75rem 1.25rem;
+    border: 1.5px dashed var(--primary-tint-border);
+    background: var(--primary-tint);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+}
+
+.file-upload:hover {
+    border-color: var(--primary-light);
+}
+
+.file-upload.dragging {
+    border-color: var(--primary-light);
+    background: rgba(62, 90, 120, 0.12);
+}
+
+.file-upload .upload-icon {
+    background: var(--primary-light);
+    width: 2.5rem;
+    height: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.6rem;
+    transition: transform 0.3s;
+}
+
+.file-upload .material-symbols-outlined {
+    font-size: 3rem;
+    color: var(--primary-light);
+}
+
+.file-upload .upload-icon .material-symbols-outlined {
+    font-size: 1.35rem;
+    color: #ffffff;
+}
+
+.file-upload h3 {
+    color: var(--text-dark);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+}
+
+.file-upload p {
+    color: var(--text-muted-light);
+    font-size: 0.8125rem;
+}
+
+.file-upload .browse-btn {
+    margin-top: 0.35rem;
+    padding: 0;
+    background: transparent;
+    color: var(--primary-light);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+    display: inline-block;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* T3: the "already translated" zone is an alternative path, so it is a
+   compact single row instead of a second hero drop zone. */
+.file-upload.file-upload-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 0.75rem;
+    margin: 0 0 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px dashed var(--border-strong);
+    background: transparent;
+}
+
+.file-upload.file-upload-secondary:hover {
+    border-color: var(--text-faint);
+}
+
+.file-upload-secondary .upload-icon {
+    display: none;
+}
+
+.file-upload-secondary h4 {
+    margin: 0;
+    color: var(--text-muted-light);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.file-upload-secondary p {
+    flex-basis: 100%;
+    color: var(--text-muted-light);
+    font-size: 0.75rem;
+}
+
+/* Mode switch of the "already translated" zone (refine / fix a term) */
+.post-mode-switch {
+    display: inline-flex;
+    gap: 0.2rem;
+    padding: 0;
+    margin: 0;
+}
+
+.post-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted-light);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.file-upload .post-mode-btn .material-symbols-outlined {
+    font-size: 1.1rem;
+    color: inherit;
+}
+
+.post-mode-btn:hover:not(:disabled) {
+    color: var(--text-dark);
+}
+
+.post-mode-btn.active {
+    background: var(--llm-chip-bg);
+    color: var(--text-dark);
+}
+
+/* Once files are queued in the zone, the mode is committed: use the same
+   filled-ink treatment as the Sample tab mode toggle. */
+.has-files .post-mode-btn.active,
+.has-files .post-mode-btn.active:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper-hi);
+}
+
+.post-mode-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.file-upload.zone-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+    filter: grayscale(0.5);
+}
+
+/* Per-file controls (language dropdown, refine-after toggle) */
+.file-item-controls {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--border-light);
+}
+
+.file-item-controls label {
+    font-size: 0.8125rem;
+    color: var(--text-muted-light);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.file-item-controls select {
+    font-size: 0.8125rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border-light);
+    background: var(--background-light);
+    color: var(--text-dark);
+}
+
+.file-item-controls .file-op-badge {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+}
+
+.file-item-controls .file-op-badge.op-translate {
+    background: rgba(62, 90, 120, 0.12);
+    color: #2c5fb0;
+}
+
+.file-item-controls .file-op-badge.op-refine {
+    background: rgba(168, 85, 247, 0.12);
+    color: #7e22ce;
+}
+
+.file-item-controls .file-op-badge.op-term_fix {
+    background: rgba(16, 150, 120, 0.12);
+    color: #0f7a62;
+}
+
+/* Term fix rules panel (shown while the queue holds term-fix files) */
+.term-fix-panel {
+    margin: 0 0 1rem;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border-light);
+}
+
+.term-fix-panel h4 {
+    color: var(--text-dark);
+    font-size: 1rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+}
+
+.term-fix-panel .term-fix-help {
+    color: var(--text-muted-light);
+    font-size: 0.8125rem;
+    margin-bottom: 0.5rem;
+}
+
+.term-fix-panel .term-fix-rules {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    resize: vertical;
+}
+
+.term-fix-panel .term-fix-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.term-fix-panel .term-fix-row label {
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+.term-fix-panel .term-fix-mode {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.term-fix-panel .term-fix-scan-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.term-fix-results:empty {
+    display: none;
+}
+
+.term-fix-results {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--text-dark);
+}
+
+.term-fix-results .term-fix-file {
+    margin-top: 0.5rem;
+    font-weight: 700;
+}
+
+.term-fix-results .term-fix-rule {
+    margin: 0.25rem 0 0 0.75rem;
+}
+
+.term-fix-results .term-fix-zero {
+    color: #b45309;
+}
+
+.term-fix-results .term-fix-sample {
+    margin: 0.15rem 0 0 1.5rem;
+    color: var(--text-muted-light);
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+.term-fix-results .term-fix-error {
+    color: #b91c1c;
+}
+
+/* ========================================
+   Progress Section
+   ======================================== */
+
+.progress-section {
+    margin-top: calc(2rem * var(--ui-density-y));
+    padding: calc(2rem * var(--ui-density-y)) 2rem;
+    background: var(--background-light);
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--border-light);
+}
+
+.progress-section h3 {
+    color: var(--text-dark);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.progress-section h3 .material-symbols-outlined {
+    color: var(--text-muted-light);
+    font-size: 1.1rem;
+}
+
+.progress-bar-container {
+    height: 1.25rem;
+    background: var(--border-light);
+    border: 0;
+    overflow: hidden;
+    /* !important: a container in the template still carries an inline
+       margin-bottom that this vertical rhythm overrides. */
+    margin: calc(1.5rem * var(--ui-density-y)) 0 !important;
+}
+
+.progress-bar {
+    height: 100%;
+    background: var(--primary-light);
+    transition: width 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+/* ========================================
+   Stats Grid
+   ======================================== */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 0.375rem;
+    /* !important: #openrouterCostGrid still carries an inline margin-top
+       that this vertical rhythm overrides. */
+    margin: calc(1.5rem * var(--ui-density-y)) 0 !important;
+}
+
+.stat-card {
+    position: relative;
+    padding: 0.5rem 0.25rem;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    text-align: center;
+    transition: transform 0.3s;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Also matched by .progress-section h3 above (display, alignment, gap). */
+.stat-card h3 {
+    font-size: 1.0625rem;
+    color: var(--text-dark);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.stat-card p {
+    color: var(--text-muted-light);
+    font-size: 0.625rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* Alert state for a quality-signal counter (e.g. Fallbacks): fallbacks are a
+   quality warning, so amber rather than accent; red stays reserved for
+   destructive surfaces like .btn-danger (Interrupt / Stop). */
+/* Doubled class: outranks the later theme `.stat-card` overrides. */
+.stat-card.stat-card-critical {
+    background: var(--warning-light-bg);
+    border-color: var(--warning-light-border);
+    color: var(--warning-light-text);
+    cursor: pointer;
+}
+.stat-card-critical h3 { color: var(--warning-light-text); }
+.stat-card-critical p  { color: var(--warning-light-text); }
+.stat-card-critical .stat-card-chevron { display: inline-block; color: var(--warning-light-text); }
+.stat-card-critical[aria-expanded="true"] .stat-card-chevron {
+    transform: rotate(180deg);
+}
+
+/* Chevron affordance on the Fallbacks card.
+   Hidden by default; only revealed when the card carries the alert state
+   (count > 0), at which point the card becomes clickable to expand the
+   recommendation panel below. */
+.stat-card-chevron {
+    display: none;
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    font-size: 1rem;
+    color: white;
+    transition: transform 0.2s ease;
+}
+
+/* Inline recommendation panel toggled by the Fallbacks card.
+   Spans the full progress section width and uses the same amber as the
+   .stat-card-critical above it. */
+.recommendation-panel {
+    margin: 0.75rem 0 1rem;
+    padding: 0.875rem 1rem;
+    background: var(--warning-light-bg);
+    border: 1px solid var(--warning-light-border);
+    color: var(--text-dark);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+.recommendation-panel[hidden] { display: none; }
+.recommendation-panel strong {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--warning-light-text);
+}
+.recommendation-list {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+.recommendation-list li + li {
+    margin-top: 0.25rem;
+}
+.recommendation-link {
+    color: var(--warning-light-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.recommendation-link:hover { color: var(--warning-light-text); }
+
+/* ========================================
+   Pre-flight Zone
+   (advised options, launch warnings and, later, the relocated per-run
+   controls, all living under the Start/Interrupt buttons)
+   ======================================== */
+
+/* Outer wrapper around #settingsSummary. Carries the exact same text
+   treatment #settingsSummary already gets inline, so as long as no advice
+   or warning is present the wrapped zone is pixel-identical to today. */
+.preflight-zone {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--text-muted-light);
+    line-height: 1.5;
+}
+
+/* Locked while a translation is running: dimmed AND inert, not merely
+   dimmed, so a user cannot mistake it for a slow-to-respond control. */
+.preflight-zone--locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.preflight-zone--locked .preflight-toggle,
+.preflight-zone--locked .preflight-chip,
+.preflight-zone--locked .preflight-warning__action,
+.preflight-zone--locked .preflight-dismissed-link,
+.preflight-zone--locked .preflight-panel * {
+    pointer-events: none;
+}
+
+/* Advised-options row */
+.preflight-advice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+.preflight-advice[hidden] { display: none; }
+
+.preflight-advice__label {
+    color: var(--text-muted-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+/* Advised chip. Deliberately subordinate to the active-option .summary-chip
+   (settings-summary.js), which uses a solid tinted fill: a dashed border and
+   a near-transparent fill read as "suggested" at a glance, without having to
+   read either chip's text. Tints are derived from the theme variables via
+   color-mix() rather than a fixed rgba literal, so the chip needs no
+   separate html.dark override — it already matches whatever --text-muted-light
+   / --primary-light resolve to in the active theme. */
+.preflight-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.6;
+    font-family: var(--font-ui);
+    background: color-mix(in srgb, var(--text-muted-light) 6%, transparent);
+    color: var(--text-muted-light);
+    border: 1px dashed color-mix(in srgb, var(--text-muted-light) 55%, transparent);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.preflight-chip:hover,
+.preflight-chip:focus-within {
+    background: color-mix(in srgb, var(--primary-light) 10%, transparent);
+    border-color: color-mix(in srgb, var(--primary-light) 55%, transparent);
+    color: var(--text-dark);
+}
+
+/* The chip is a <span> wrapper, not a <button>: a button may not contain the
+   dismiss button, and the parser would close it early. The label is therefore
+   its own borderless button that inherits the pill's typography, so the two
+   still read as one control. Focus lives here, not on the container. */
+.preflight-chip__body {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.preflight-chip__body:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
+}
+
+/* Dismiss affordance inside a chip. Uses opacity + visibility rather than
+   display:none so it stays in the tab order: once the chip itself receives
+   focus, :focus-within reveals it and Tab can reach it next. */
+.preflight-chip__dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+.preflight-chip:hover .preflight-chip__dismiss,
+.preflight-chip:focus-within .preflight-chip__dismiss {
+    opacity: 1;
+    visibility: visible;
+}
+.preflight-chip__dismiss:hover {
+    color: var(--danger-light);
+}
+.preflight-chip__dismiss:focus-visible {
+    opacity: 1;
+    visibility: visible;
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
+}
+
+/* Stack of launch warning cards (#preflightWarning). A layout-only wrapper: it
+   holds one .preflight-warning per non-advice rule, because a same-language run
+   and a small-model-on-a-tagged-file run can apply to the same launch and each
+   points at a different control. */
+.preflight-warnings {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+.preflight-warnings[hidden] { display: none; }
+
+/* Launch warning card. Same amber family as .sample-warning /
+   .glossary-info-card.is-warning, now behind the --warning-light-* tokens
+   defined in :root / html.dark instead of the literal #f59e0b / #92400e
+   those two rules use inline. */
+.preflight-warning {
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--warning-light-bg);
+    border-left: 3px solid var(--warning-light-border);
+    color: var(--warning-light-text);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+/* Escalated variant: the run is not merely risky, it is misconfigured (source
+   language identical to the target). Wears the same brick red as .btn-danger and
+   the delete actions, through the shared --danger-light-* tokens. */
+.preflight-warning--danger {
+    background: var(--danger-light-bg);
+    border-left-color: var(--danger-light);
+    color: var(--danger-light-text);
+}
+
+.preflight-warning__action {
+    display: inline;
+    margin-left: 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+.preflight-warning__action:hover { opacity: 0.85; }
+.preflight-warning__action:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
+}
+
+/* Adjust/Collapse toggle. Rotation is keyed off aria-expanded rather than an
+   inline style.transform set from JS, so the state survives a re-render of the
+   toggle's own markup and stays in one place instead of being split between the
+   stylesheet and a JS assignment. */
+.preflight-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    margin-top: 6px;
+    margin-left: auto;
+    padding: 4px 2px;
+    border: none;
+    background: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--primary-light);
+    cursor: pointer;
+}
+.preflight-toggle:hover {
+    text-decoration: underline;
+}
+.preflight-toggle:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
+}
+.preflight-toggle .material-symbols-outlined {
+    font-size: 1.05rem;
+    transition: transform 0.2s ease;
+}
+.preflight-toggle[aria-expanded="true"] .material-symbols-outlined {
+    transform: rotate(180deg);
+}
+/* display: flex above beats the UA [hidden] rule, so the attribute needs an
+   explicit companion — same pattern as the other containers in this block. */
+.preflight-toggle[hidden] { display: none; }
+
+/* Expandable panel: an inset surface inside .main-card, so it reads as one
+   more inner surface of the same card rather than a new floating card. */
+.preflight-panel {
+    margin-top: 10px;
+    padding: 1.25rem 1.5rem;
+    text-align: left;
+    background: var(--background-inset);
+    box-shadow: none;
+    border: 1px solid var(--border-light);
+}
+
+.preflight-panel h4 {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+.preflight-panel[hidden] { display: none; }
+
+.preflight-panel__help {
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--text-muted-light);
+    line-height: 1.5;
+}
+
+.preflight-dismissed-link {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 0.75rem;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted-light);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+.preflight-dismissed-link[hidden] { display: none; }
+.preflight-dismissed-link:hover {
+    color: var(--primary-light);
+}
+.preflight-dismissed-link:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
+}
+
+/* ========================================
+   Pre-flight Confirmation Modal
+   (shown when Start is clicked and the app has at least one suggestion
+   about the current translation options; reuses .modal-overlay /
+   .modal-content / .modal-header / .modal-body / .modal-footer / .close-btn
+   as-is — only the inner rule-list styling below is new)
+   ======================================== */
+
+/* Roughly the 600px modal default. The rows are prose, not form fields, so
+   width is what keeps each reason down to two or three lines. */
+.preflight-modal__content {
+    max-width: 580px;
+}
+
+.preflight-modal__intro {
+    margin: 0 0 1rem 0;
+    color: var(--text-muted-light);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.preflight-modal__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One suggestion row. Recessed against the modal body with a neutral,
+   informational left-border accent (the same blue used everywhere else for
+   interactive/informational emphasis) — deliberately calmer than the
+   warning variant below, so the border colour alone tells "suggestion"
+   apart from "risk" without reading the text.
+
+   Stacked, not side by side: the reason is a full sentence, and putting the
+   buttons beside it left the text a narrow column while the actions ate the
+   rest of the row. */
+.preflight-modal__rule {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    background: var(--background-outer);
+    border-left: 3px solid var(--primary-light);
+}
+
+/* Escalated variant for the one rule that is a genuine risk rather than a
+   suggestion. Reuses the same --warning-light-* tokens as .preflight-warning
+   so the two read as one family of "heads up" UI instead of a new one. */
+.preflight-modal__rule--warning {
+    background: var(--warning-light-bg);
+    border-left-color: var(--warning-light-border);
+    color: var(--warning-light-text);
+}
+
+/* One step above the amber warning, for the rule that means the run would be
+   pointless rather than imperfect. Same brick red as .preflight-warning--danger
+   so the inline zone and this dialog say it the same way. */
+.preflight-modal__rule--danger {
+    background: var(--danger-light-bg);
+    border-left-color: var(--danger-light);
+    color: var(--danger-light-text);
+}
+
+.preflight-modal__rule-text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+}
+
+/* Action buttons for one row, on their own line under the text and pushed to
+   the trailing edge so the eye finds them in a predictable place down the
+   list without them competing with the prose for width. */
+.preflight-modal__rule-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+
+/* ========================================
+   Log Container
+   ======================================== */
+
+.log-container {
+    max-height: 250px;
+    min-height: 200px;
+    overflow-y: auto;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    padding: 2rem;
+    padding-right: 1.5rem; /* Réduit pour faire de la place à la scrollbar */
+    font-family: 'Monaco', 'Consolas', 'Courier New', monospace;
+    font-size: 0.875rem;
+    margin-top: 1rem;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+
+/* Last Translation Preview - Dynamic height based on MAX_TOKENS_PER_CHUNK.
+   Book text is read, not operated: it keeps the serif. */
+#lastTranslationPreview {
+    height: var(--preview-height);
+    min-height: var(--preview-height);
+    max-height: var(--preview-height);
+    font-family: var(--font-reading);
+}
+
+/* Scrollbar visible uniquement pour log-container */
+.log-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+.log-container::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 1rem 0; /* Décale la scrollbar pour éviter les coins arrondis */
+}
+
+.log-container::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 4px;
+    transition: background 0.3s ease;
+}
+
+.log-container::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted-light);
+}
+
+.log-entry {
+    margin-bottom: 0.75rem;
+    display: flex;
+    gap: 1rem;
+}
+
+.log-timestamp {
+    color: var(--text-muted-light);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* Progress log entry (updated in-place) */
+.log-entry.log-progress {
+    opacity: 0.8;
+    font-style: italic;
+}
+
+/* Summary log entry (consolidated completion messages) */
+.log-entry.log-summary {
+    background: var(--success-light-bg);
+    border-left: 3px solid var(--success-light);
+    padding: 0.75rem;
+    display: block;
+    margin: 1rem 0;
+    line-height: 1.6;
+}
+
+/* Detailed summary with statistics and recommendations */
+.log-entry.log-summary-detailed {
+    background: var(--bg-light);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--primary);
+    padding: 1rem;
+    display: block;
+    margin: 1rem 0;
+    line-height: 1.8;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+}
+
+/* ========================================
+   Scrollbar Customization - Hidden
+   ======================================== */
+
+::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: transparent;
+}
+
+/* ========================================
+   Toggle Sections
+   ======================================== */
+
+.prompt-options-toggle {
+    cursor: pointer;
+    padding: 0.5rem 0.25rem;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--border-light);
+    box-shadow: none;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--text-muted-light);
+    font-size: 0.8125rem;
+    transition: background 0.2s, border-radius 0.2s, margin 0.2s, box-shadow 0.2s;
+}
+
+.prompt-options-toggle:hover {
+    color: var(--text-dark);
+}
+
+.prompt-options-toggle span {
+    font-weight: 600;
+}
+
+#settingsOptionsIcon,
+#activityLogIcon {
+    transition: transform 0.2s;
+    color: var(--primary-light);
+}
+
+/* When the section right after the toggle is expanded,
+   fuse header + body into a single cartouche. */
+.prompt-options-toggle:has(+ div:not(.hidden)) {
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-light);
+}
+
+
+.prompt-options-toggle + div:not(.hidden) {
+    padding: 1.5rem;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    border-top: none;
+    margin-bottom: 1rem;
+}
+
+/* ========================================
+   Checkbox Styles
+   ======================================== */
+
+input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    min-width: 1rem;
+    min-height: 1rem;
+    cursor: pointer;
+    accent-color: var(--primary-light);
+    flex-shrink: 0;
+}
+
+/* ========================================
+   File Management
+   ======================================== */
+
+.file-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--background-light);
+    overflow: hidden;
+}
+
+/* File table body with max height for 6 rows + scroll */
+.file-table tbody {
+    display: block;
+    max-height: calc(6 * 3rem); /* 6 rows * ~3rem height per row (compact) */
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+
+.file-table thead,
+.file-table tbody tr {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+}
+
+/* Compact table header */
+.file-table thead th {
+    font-family: var(--font-ui);
+    padding: 0.75rem 0.5rem;
+}
+
+.file-table tbody::-webkit-scrollbar {
+    width: 6px;
+}
+
+.file-table tbody::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.file-table tbody::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 3px;
+}
+
+.file-table tbody::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted-light);
+}
+
+.file-table thead tr {
+    background: rgba(62, 90, 120, 0.05);
+}
+
+.file-table th {
+    padding: 1rem;
+    text-align: left;
+    color: var(--text-muted-light);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+}
+
+.file-table tbody tr {
+    border-top: 1px solid var(--border-light);
+    transition: background 0.2s;
+}
+
+.file-table tbody tr:hover {
+    background: rgba(62, 90, 120, 0.03);
+}
+
+.file-table td {
+    padding: 0.5rem;
+    color: var(--text-dark);
+    font-size: 0.875rem;
+    vertical-align: middle;
+}
+
+/* File icon in table cell */
+.file-table .file-icon-cell {
+    font-size: 1.125rem;
+    vertical-align: middle;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+}
+
+/* Filename text with ellipsis */
+.file-table .filename-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+}
+
+.clickable-filename {
+    cursor: pointer;
+    color: var(--primary-light);
+    font-weight: 600;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.clickable-filename:hover {
+    text-decoration: underline;
+}
+
+/* Compact row actions (file queue, Files tab, history, glossary and style
+   lists): one look for every action, solid accent with a white icon; only
+   destructive actions differ, in solid danger red. */
+.file-action-btn {
+    padding: 0;
+    background: var(--accent, #1a52ad);
+    border: 1px solid var(--accent, #1a52ad);
+    color: #fff;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    flex-shrink: 0;
+}
+
+.file-action-btn:hover:not(:disabled) {
+    background: var(--accent-hover, #15448f);
+    border-color: var(--accent-hover, #15448f);
+}
+
+.file-action-btn.delete {
+    background: var(--danger-light);
+    border-color: var(--danger-light);
+}
+
+.file-action-btn.delete:hover:not(:disabled) {
+    background: var(--danger-light-hover, var(--danger-light));
+    border-color: var(--danger-light-hover, var(--danger-light));
+}
+
+/* Action-button group containers (used by Files tab rows + completion card) */
+.file-action-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.file-action-group--compact {
+    gap: 4px;
+}
+
+.file-action-group--labeled {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.file-row-actions {
+    width: 160px;
+    text-align: center;
+    white-space: nowrap;
+    padding: 0.5rem;
+}
+
+/* ========================================
+   Translation history
+
+   A dense, bounded list: one row per completed job, at most ~6 rows tall
+   before it scrolls inside the card, so the page no longer grows with
+   every finished translation. A filter box appears once it scrolls.
+   ======================================== */
+
+.history-count {
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    background: var(--llm-chip-bg, var(--background-inset));
+    color: var(--text-muted-light);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.history-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.history-body [hidden] {
+    display: none !important;
+}
+
+.history-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--r-md, 8px);
+    background: var(--background-inset);
+}
+
+.history-filter .material-symbols-outlined {
+    font-size: 1.1rem;
+    color: var(--text-faint);
+}
+
+.history-filter input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-dark);
+    font: inherit;
+    font-size: 0.875rem;
+    padding: 0.5rem 0;
+    box-shadow: none;
+}
+
+.history-filter:focus-within {
+    border-color: var(--border-strong, var(--border-light));
+}
+
+.history-list {
+    max-height: 23rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border-light);
+    border-radius: var(--r-md, 8px);
+    background: var(--background-inset);
+    scrollbar-width: thin;
+}
+
+.history-header-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.history-header-actions .btn {
+    padding: 0.5rem 1rem;
+}
+
+.history-cleanup {
+    position: relative;
+}
+
+.history-cleanup-menu {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 20;
+    min-width: 16rem;
+    display: flex;
+    flex-direction: column;
+    padding: 0.35rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--r-md, 8px);
+    background: var(--background-light);
+    box-shadow: var(--shadow-soft);
+}
+
+.history-cleanup-menu[hidden] {
+    display: none;
+}
+
+.history-cleanup-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    border: 0;
+    border-radius: var(--r-sm, 5px);
+    background: transparent;
+    color: var(--text-dark);
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.history-cleanup-item .material-symbols-outlined {
+    font-size: 1.1rem;
+    color: var(--text-faint);
+}
+
+.history-cleanup-item:hover:not(:disabled),
+.history-cleanup-item:focus-visible {
+    background: var(--primary-tint, rgba(0, 0, 0, 0.04));
+}
+
+.history-cleanup-item:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.history-cleanup-item--danger,
+.history-cleanup-item--danger .material-symbols-outlined {
+    color: var(--danger-light, #dc2626);
+}
+
+.history-cleanup-note {
+    margin: 0.25rem 0 0;
+    padding: 0.4rem 0.6rem 0.2rem;
+    border-top: 1px solid var(--border-light);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+}
+
+.history-row__remove {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-faint);
+    font-size: 1rem;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.history-row:hover .history-row__remove,
+.history-row__remove:focus-visible {
+    opacity: 1;
+}
+
+.history-row__remove:hover {
+    color: var(--danger-light, #dc2626);
+    background: var(--primary-tint, rgba(0, 0, 0, 0.05));
+}
+
+/* No hover on touch screens: keep the remove button visible. */
+@media (hover: none) {
+    .history-row__remove {
+        opacity: 1;
+    }
+}
+
+.history-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.85rem;
+    border-top: 1px solid var(--border-light);
+    transition: background-color 0.15s;
+}
+
+.history-row:first-child {
+    border-top: 0;
+}
+
+.history-row:hover {
+    background: var(--primary-tint, rgba(0, 0, 0, 0.03));
+}
+
+.history-row__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.75rem;
+    overflow: hidden;
+}
+
+.history-row__icon > * {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.history-row__icon svg,
+.history-row__icon img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.history-row__main {
+    min-width: 0;
+}
+
+.history-row__name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.history-row__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    margin-top: 0.1rem;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+}
+
+.history-row__output {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.history-row__tag,
+.history-row__chunks {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.history-row__tag {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.65rem;
+    letter-spacing: 0.05em;
+    padding: 0 0.3rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--r-sm, 4px);
+}
+
+.history-row__date {
+    font-size: 0.75rem;
+    color: var(--text-muted-light);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.history-row__actions {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 5.25rem;
+}
+
+.history-row__missing {
+    font-size: 1.1rem;
+    color: var(--text-faint);
+    cursor: help;
+}
+
+.history-no-match {
+    margin: 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-faint);
+}
+
+@media (max-width: 600px) {
+    .history-row {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        gap: 0.6rem;
+    }
+
+    .history-row__date {
+        display: none;
+    }
+
+    .history-row__chunks {
+        display: none;
+    }
+}
+
+/* ========================================
+   Messages
+   ======================================== */
+
+.message {
+    position: relative;
+    padding: 1rem 2.75rem 1rem 1.5rem;
+    margin: 1rem 0;
+    font-weight: 600;
+}
+
+.message .message-dismiss {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    font-weight: 700;
+    opacity: 0.6;
+}
+
+.message .message-dismiss:hover {
+    opacity: 1;
+    background: rgba(0, 0, 0, 0.08);
+}
+
+.error {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+}
+
+.success {
+    background: var(--success-light-bg);
+    border: 1px solid transparent;
+    color: var(--success-ink);
+}
+
+.info {
+    background: var(--info-light-bg);
+    border: 1px solid #93c5fd;
+    color: #1e3a8a;
+}
+
+/* ========================================
+   Footer
+   ======================================== */
+
+.app-footer {
+    padding: 1.5rem 2rem;
+    margin-top: 3rem;
+    border-top: 1px solid var(--border-light);
+}
+
+.footer-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+}
+
+.footer-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text-muted-light);
+    text-decoration: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+    color: var(--primary-light);
+}
+
+.footer-links a .material-symbols-outlined {
+    font-size: 1rem;
+}
+
+/* Ko-fi support link — uses the Ko-fi brand blue so it reads as a
+   donation call-out without breaking the muted footer style. */
+.footer-links a.footer-kofi {
+    color: #72a4f2;
+    font-weight: 600;
+}
+
+.footer-links a.footer-kofi:hover {
+    color: #5a8de0;
+}
+
+/* ========================================
+   TTS Section
+   ======================================== */
+
+#ttsOptions {
+    margin-top: 1rem;
+    padding: 1.5rem;
+    background: var(--success-light-bg);
+    border: 1px solid color-mix(in srgb, var(--success-light) 30%, transparent);
+}
+
+.gpu-status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+}
+
+.gpu-status.gpu-available {
+    background: var(--success-light-bg);
+    border: 1px solid color-mix(in srgb, var(--success-light) 40%, transparent);
+    color: var(--success-ink);
+}
+
+.gpu-status.gpu-unavailable {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(185, 28, 28, 0.15) 100%);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #dc2626;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+}
+
+.status-dot.available {
+    background: var(--success-light);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--success-light) 60%, transparent);
+    animation: pulse-green 2s infinite;
+}
+
+.status-dot.unavailable {
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+}
+
+.status-dot.checking {
+    background: #fbbf24;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+    animation: pulse-yellow 1s infinite;
+}
+
+@keyframes pulse-green {
+    0%, 100% {
+        box-shadow: 0 0 8px color-mix(in srgb, var(--success-light) 60%, transparent);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 15px color-mix(in srgb, var(--success-light) 90%, transparent);
+        transform: scale(1.1);
+    }
+}
+
+@keyframes pulse-yellow {
+    0%, 100% {
+        box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 15px rgba(251, 191, 36, 0.9);
+        transform: scale(1.1);
+    }
+}
+
+@keyframes pulse-red {
+    0%, 100% {
+        box-shadow: 0 0 8px rgba(220, 38, 38, 0.6);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 15px rgba(220, 38, 38, 0.9);
+        transform: scale(1.1);
+    }
+}
+
+@keyframes pulse-orange {
+    0%, 100% {
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 15px rgba(245, 158, 11, 0.9);
+        transform: scale(1.1);
+    }
+}
+
+@keyframes pulse-gray {
+    0%, 100% {
+        box-shadow: 0 0 8px rgba(107, 114, 128, 0.4);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 15px rgba(107, 114, 128, 0.7);
+        transform: scale(1.1);
+    }
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.rotating {
+    animation: spin 1s linear infinite;
+    display: inline-block;
+}
+
+/* Audiobook (TTS) modal.
+   color-scheme makes the parts the browser draws itself (the open <select>
+   list, the modal scrollbar) follow the app theme instead of the OS one. */
+#ttsModal {
+    color-scheme: light;
+}
+
+html.dark #ttsModal {
+    color-scheme: dark;
+}
+
+/* The voice-cloning panel is painted with --background-inset, the same token
+   dark-mode fields use, so its <select> vanished into it. Lift the field to the
+   card surface, as the light theme does with a white field on the inset. */
+html.dark #ttsModal .tts-voice-cloning .form-control {
+    background-color: var(--background-light);
+}
+
+/* TTS Slider Styles.
+   The track wears --border-strong: --background-light is the modal surface
+   itself, which left only the thumb visible in both themes. The type selector
+   is there so this rule outranks the generic input[type="range"] one below. */
+input[type="range"].tts-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    background: var(--border-strong);
+    outline: none;
+    cursor: pointer;
+    margin-top: 0.5rem;
+}
+
+.tts-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.tts-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+}
+
+.tts-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+}
+
+.tts-slider::-moz-range-thumb:hover {
+    transform: scale(1.1);
+}
+
+/* ========================================
+   API Key Status
+   ======================================== */
+
+.key-status {
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    vertical-align: middle;
+}
+
+.key-status.configured {
+    background: var(--success-light-bg);
+    color: var(--success-ink);
+    border: 1px solid color-mix(in srgb, var(--success-light) 40%, transparent);
+}
+
+.key-status.not-configured {
+    background: rgba(251, 191, 36, 0.2);
+    color: #f59e0b;
+    border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+/* ========================================
+   Modal Styles
+   ======================================== */
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(8px);
+}
+
+.modal-content {
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow: auto;
+}
+
+.modal-header {
+    background: var(--background-light);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.modal-header h3 {
+    color: var(--text-dark);
+    font-weight: 700;
+    margin: 0;
+}
+
+.modal-body {
+    padding: 2rem;
+}
+
+.modal-footer {
+    padding: 1.5rem 2rem;
+    background: var(--background-light);
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+}
+
+.close-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted-light);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s;
+}
+
+.close-btn:hover {
+    color: var(--text-dark);
+}
+
+/* ========================================
+   Completion Card (shown after each finished translation)
+   ======================================== */
+
+.completion-card {
+    margin-top: 1.25rem;
+    margin-bottom: 1rem;
+    padding: 1.25rem 1.5rem;
+    background: var(--background-light);
+    border: 1px solid var(--success-light);
+    border-left: 4px solid var(--success-light);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    overflow: hidden;
+}
+
+.completion-card__top {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.completion-card__thumb {
+    flex: 0 0 auto;
+    width: 48px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    line-height: 1;
+}
+
+.completion-card__thumb img,
+.completion-card__thumb svg {
+    width: 48px;
+    height: 72px;
+    object-fit: cover;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    display: block;
+}
+
+.completion-card__main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.completion-card__header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.completion-card__title {
+    font-weight: 700;
+    color: var(--text-dark);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1rem;
+    min-width: 0;
+}
+
+.completion-card__title .material-symbols-outlined {
+    color: var(--success-light);
+    font-size: 1.5rem;
+    flex: 0 0 auto;
+}
+
+.completion-card__close {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: var(--text-muted-light);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, color 0.2s;
+    flex: 0 0 auto;
+}
+
+.completion-card__close:hover {
+    background: var(--background-outer);
+    color: var(--text-dark);
+}
+
+.completion-card__filename {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    color: var(--text-dark);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.completion-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.1rem;
+}
+
+.completion-card__actions .btn {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.875rem;
+}
+
+.completion-card__actions .btn .material-symbols-outlined {
+    font-size: 1.1rem;
+}
+
+.completion-card__stats {
+    font-weight: 400;
+    font-size: 0.85rem;
+    color: var(--text-muted-light);
+    font-variant-numeric: tabular-nums;
+}
+
+.completion-card__stat--error {
+    color: #dc2626;
+}
+
+.completion-card__stat--warn {
+    color: #d97706;
+}
+
+/* Quality-warning block displayed inside the completion card when the run
+   produced fallbacks, placeholder errors, or failed chunks. Uses the same
+   blue informational palette as the live .recommendation-panel so the
+   advice surfaces stay visually paired. */
+.completion-card__warning {
+    background: var(--primary-light);
+    padding: 0.75rem 1rem;
+    color: white;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.completion-card__warning-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+.completion-card__warning-heading .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+.completion-card__warning-breakdown {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.95;
+}
+.completion-card__warning-recommendations strong {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: white;
+}
+.completion-card__warning-recommendations .recommendation-list {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+.completion-card__warning-recommendations .recommendation-list li + li {
+    margin-top: 0.25rem;
+}
+.completion-card__warning-recommendations .recommendation-link {
+    color: white;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.completion-card__warning-recommendations .recommendation-link:hover {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Expert-level note appended under the recommendations (Phase 2 tag alignment
+   trade-off). Deliberately quieter than the tips above it. */
+.completion-card__warning-note {
+    margin: 0.5rem 0 0;
+    font-size: 0.8rem;
+    opacity: 0.9;
+}
+
+/* "Fix these N chunks" disclosure: same affordance as the resumable-job
+   card's "Change model" toggle, restyled for the blue warning block. */
+.completion-card__fix-toggle {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    padding: 0.3rem 0.6rem;
+    color: white;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.completion-card__fix-toggle:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.completion-card__fix-toggle:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.completion-card__fix-toggle .material-symbols-outlined {
+    font-size: 1rem;
+}
+
+/* ========================================
+   Shared model-override panel
+   (resumable-job card + completion card)
+   ======================================== */
+
+.model-override-panel {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.model-override-panel__original {
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 10px;
+}
+
+.model-override-panel__actions {
+    margin-top: 12px;
+}
+
+/* Shown only once the chosen model diverges from the one the job started on.
+   Colors come from the theme's warning vars (which html.dark redefines) rather
+   than the literals this markup used to carry inline, so it stays readable in
+   both themes. */
+.model-override-panel .resume-style-warning {
+    margin-top: 10px;
+    padding: 8px;
+    border: 1px solid var(--warning-light-border);
+    background: var(--warning-light-bg);
+    color: var(--warning-light-text);
+    font-size: 12px;
+}
+
+/* Inside the completion card the panel sits on the blue warning block, and the
+   .form-control / .btn styles are built against the light surface:
+   on blue a <select> loses its box entirely and .btn-primary loses its fill, so
+   the panel read as a paragraph with a bold heading instead of a form with a
+   submit button.
+   Rather than repainting every control white-on-blue (one override per control,
+   each needing its own dark-theme twin), give the panel back the surface those
+   styles expect. Every control then renders exactly as it does elsewhere in the
+   app, and dark mode follows for free because html.dark redefines these vars. */
+.completion-card__warning .model-override-panel {
+    margin-top: 0.85rem;
+    padding: 0.9rem 1rem 1rem;
+    border-top: none;
+    background: var(--background-light);
+    color: var(--text-dark);
+}
+
+.completion-card__warning .model-override-panel__original,
+.completion-card__warning .model-override-panel__original strong {
+    color: var(--text-muted-light);
+}
+
+.completion-card__warning .resume-apply:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ========================================
+   Utility Classes
+   ======================================== */
+
+.hidden {
+    display: none !important;
+}
+
+/* ========================================
+   Range Input Styles
+   ======================================== */
+
+input[type="range"] {
+    width: 100%;
+    height: 6px;
+    background: var(--background-light);
+    outline: none;
+    cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--primary-light);
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: var(--primary-light);
+    cursor: pointer;
+    border-radius: 50%;
+    border: none;
+}
+
+/* ========================================
+   File List Container
+   ======================================== */
+
+/* Styles moved to EPUB Thumbnail Styles section below */
+
+/* ========================================
+   EPUB Thumbnail Styles
+   ======================================== */
+
+#fileListContainer {
+    list-style: none;
+    padding: 1rem;
+    margin: 0;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+}
+
+.file-item {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.file-item-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.file-cost-badge {
+    margin-top: 0;
+    margin-left: 36px;
+}
+
+/* Clickable file items (Queued status) */
+.file-item[style*="cursor: pointer"]:hover {
+    box-shadow: 0 2px 8px rgba(62, 90, 120, 0.15);
+    transform: translateY(-1px);
+    border-color: var(--primary-light);
+}
+
+.file-item[style*="cursor: pointer"]:hover:not(.file-active) {
+    background: rgba(62, 90, 120, 0.03);
+}
+
+/* Non-clickable file items (Processing/Completed) */
+.file-item:not([style*="cursor: pointer"]):hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Active file - the last uploaded file that syncs with language selectors */
+.file-item.file-active {
+    border-color: var(--primary-light);
+    border-width: 2px;
+    background: linear-gradient(135deg, rgba(62, 90, 120, 0.05) 0%, rgba(62, 90, 120, 0.02) 100%);
+}
+
+.file-item.file-active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--primary-light);
+}
+
+.file-active-badge {
+    font-family: var(--font-ui);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--primary-light);
+    background: rgba(62, 90, 120, 0.1);
+    margin-left: 8px;
+}
+
+.file-icon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: rgba(62, 90, 120, 0.05);
+    font-size: 2rem;
+}
+
+.epub-thumbnail {
+    width: 48px;
+    height: 64px;
+    object-fit: cover;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.generic-epub-icon {
+    width: 48px;
+    height: 64px;
+}
+
+.file-info {
+    flex: 1;
+    font-size: 0.95rem;
+    color: var(--text-dark);
+}
+
+.file-status {
+    font-size: 0.875rem;
+    color: var(--text-muted-light);
+    font-style: italic;
+}
+
+.file-remove-btn {
+    margin-left: auto;
+    padding: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted-light);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.file-remove-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.file-remove-btn .material-symbols-outlined {
+    font-size: 18px;
+}
+
+/* Dark mode support */
+html.dark .file-item {
+    background: rgba(26, 31, 46, 0.5);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark .file-item.file-active {
+    border-color: var(--primary-light);
+    background: linear-gradient(135deg, rgba(90, 142, 232, 0.12) 0%, rgba(90, 142, 232, 0.05) 100%);
+}
+
+html.dark .file-active-badge {
+    color: var(--primary-light);
+    background: rgba(90, 142, 232, 0.2);
+}
+
+html.dark .file-icon {
+    background: rgba(90, 142, 232, 0.1);
+}
+
+
+
+html.dark .file-info {
+    color: var(--text-light);
+}
+
+/* ========================================
+   Resumable Jobs Cards
+   ======================================== */
+
+.resumable-job-card {
+    border: 1px solid var(--border-light) !important;
+    padding: 20px;
+    margin-bottom: 15px;
+    background: var(--background-light) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.resumable-job-card:hover {
+    transform: translateY(-2px);
+}
+
+#resumableJobsList {
+    padding: 1rem;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+}
+
+/* ========================================
+   Searchable Select Component
+   ======================================== */
+
+.searchable-select {
+    position: relative;
+    width: 100%;
+}
+
+/* Display area - shows selected value */
+.searchable-select-display {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: calc(0.75rem * var(--ui-density-y)) 1rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    /* Same token as the native controls: the custom dropdown and a
+       <select> sitting side by side must line up. */
+    min-height: var(--ui-control-h);
+    transition: background 0.2s;
+}
+
+.searchable-select-display:hover {
+    background: rgba(62, 90, 120, 0.05);
+}
+
+.searchable-select.open .searchable-select-display {
+    background: rgba(62, 90, 120, 0.08);
+}
+
+.searchable-select-value {
+    flex: 1;
+    font-size: 0.9rem;
+    color: var(--text-dark);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.searchable-select-value.placeholder {
+    color: var(--text-muted-light);
+}
+
+.searchable-select-badge {
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    background: rgba(62, 90, 120, 0.12);
+    color: var(--primary-light);
+    white-space: nowrap;
+}
+
+.searchable-select-arrow {
+    font-size: 1.25rem;
+    color: var(--text-muted-light);
+    transition: transform 0.2s, color 0.2s;
+}
+
+.searchable-select.open .searchable-select-arrow {
+    color: var(--primary-light);
+}
+
+/* Dropdown */
+.searchable-select-dropdown {
+    /* Portalled to <body> and positioned via JS (see searchable-select.js).
+       `fixed` + high z-index keep it above modals and immune to ancestor
+       overflow clipping. top/left/width are set inline on open. */
+    position: fixed;
+    z-index: 12000;
+    background: var(--background-light);
+    border: 2px solid var(--primary-light);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: max-height 0.25s ease, opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+
+.searchable-select-dropdown.open {
+    display: flex;
+    flex-direction: column;
+    max-height: var(--ss-max-h, 400px);
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+/* Search header */
+.searchable-select-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: calc(0.75rem * var(--ui-density-y)) 1rem;
+    border-bottom: 1px solid var(--border-light);
+    background: rgba(62, 90, 120, 0.03);
+    flex: 0 0 auto; /* never shrink when dropdown height is tight */
+}
+
+.searchable-select-search-icon {
+    font-size: 1.25rem;
+    color: var(--text-muted-light);
+}
+
+.searchable-select-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 0.9rem;
+    color: var(--text-dark);
+    outline: none;
+    padding: 0.25rem 0;
+}
+
+.searchable-select-input::placeholder {
+    color: var(--text-muted-light);
+}
+
+.searchable-select-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 0.25rem;
+    cursor: pointer;
+    color: var(--text-muted-light);
+    transition: all 0.2s;
+}
+
+.searchable-select-clear:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.searchable-select-clear .material-symbols-outlined {
+    font-size: 1rem;
+}
+
+/* Options list */
+.searchable-select-options {
+    list-style: none;
+    margin: 0;
+    padding: calc(0.5rem * var(--ui-density-y)) 0;
+    /* Fill the remaining dropdown height (after the search header) and scroll.
+       min-height:0 lets the flex item shrink below its content size. */
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.searchable-select-option {
+    /* Floored so a dropdown row stays a usable click target. */
+    padding: max(0.3rem, calc(0.625rem * var(--ui-density-y))) 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background 0.15s;
+}
+
+.searchable-select-option:hover,
+.searchable-select-option.highlighted {
+    background: rgba(62, 90, 120, 0.08);
+}
+
+.searchable-select-option.selected {
+    background: rgba(62, 90, 120, 0.12);
+}
+
+.searchable-select-option .option-check {
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 1rem;
+    color: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.searchable-select-option .option-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.searchable-select-option .option-label {
+    font-size: 0.875rem;
+    color: var(--text-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.searchable-select-option.selected .option-label {
+    color: var(--primary-light);
+    font-weight: 600;
+}
+
+.searchable-select-option .option-description {
+    font-size: 0.75rem;
+    color: var(--text-muted-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Group headers - sticky with opaque background */
+.searchable-select-group {
+    font-family: var(--font-ui);
+    padding: calc(0.625rem * var(--ui-density-y)) 1rem calc(0.375rem * var(--ui-density-y));
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary-light);
+    background: #f8f9fc;
+    border-bottom: 1px solid var(--border-light);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.searchable-select-group:first-child {
+    border-top: none;
+}
+
+/* No results */
+.searchable-select-no-results {
+    padding: calc(1.5rem * var(--ui-density-y)) 1rem;
+    text-align: center;
+    color: var(--text-muted-light);
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.searchable-select-no-results .material-symbols-outlined {
+    font-size: 1.25rem;
+}
+
+.searchable-select-no-results .custom-value {
+    font-weight: 600;
+    color: var(--primary-light);
+}
+
+/* Scrollbar styling */
+.searchable-select-options::-webkit-scrollbar {
+    width: 8px;
+}
+
+.searchable-select-options::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.searchable-select-options::-webkit-scrollbar-thumb {
+    background: var(--border-light);
+    border-radius: 4px;
+}
+
+.searchable-select-options::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted-light);
+}
+
+/* Dark mode adjustments */
+html.dark .searchable-select-display:hover {
+    background: rgba(90, 142, 232, 0.08);
+}
+
+html.dark .searchable-select.open .searchable-select-display {
+    background: rgba(90, 142, 232, 0.12);
+}
+
+html.dark .searchable-select-badge {
+    background: rgba(90, 142, 232, 0.2);
+}
+
+html.dark .searchable-select-dropdown {
+    background: #2a2a2a;
+    border-color: var(--primary-light);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+
+html.dark .searchable-select-search {
+    background: rgba(90, 142, 232, 0.05);
+    border-color: #444444;
+}
+
+html.dark .searchable-select-option:hover,
+html.dark .searchable-select-option.highlighted {
+    background: rgba(90, 142, 232, 0.12);
+}
+
+html.dark .searchable-select-option.selected {
+    background: rgba(90, 142, 232, 0.18);
+}
+
+html.dark .searchable-select-group {
+    background: #2a2a2a;
+    border-color: #444444;
+}
+
+/* ========================================
+   Provider Select with Logos
+   ======================================== */
+
+.provider-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.provider-logo {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.provider-name {
+    flex: 1;
+}
+
+.provider-description {
+    font-size: 0.75rem;
+    color: var(--text-muted-light);
+    margin-left: auto;
+}
+
+/* Provider logo in display area */
+.searchable-select-display .provider-logo {
+    width: 18px;
+    height: 18px;
+}
+
+/* Larger logo in dropdown */
+.searchable-select-option .provider-logo {
+    width: 22px;
+    height: 22px;
+}
+
+/* ========================================
+   Toast notifications
+   ======================================== */
+
+.app-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.7rem 0.9rem 0.7rem 0.85rem;
+    background: var(--background-outer);
+    color: var(--text-dark);
+    border: 1px solid var(--border-light);
+    box-shadow: 0 8px 22px rgba(15, 25, 45, 0.18);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    min-width: 240px;
+    transform: translateX(120%);
+    opacity: 0;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+    border-left-width: 4px;
+}
+.app-toast.app-toast-show {
+    transform: translateX(0);
+    opacity: 1;
+}
+.app-toast.app-toast-leaving {
+    transform: translateX(40%);
+    opacity: 0;
+}
+.app-toast .app-toast-icon {
+    font-size: 1.15rem;
+    line-height: 1;
+    margin-top: 1px;
+}
+.app-toast .app-toast-text {
+    flex: 1;
+    word-break: break-word;
+    white-space: pre-line;
+}
+.app-toast .app-toast-close {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 0.25rem;
+    color: var(--text-muted-light);
+    display: flex;
+    align-items: center;
+}
+.app-toast .app-toast-close:hover {
+    color: var(--text-dark);
+    background: rgba(127, 127, 127, 0.12);
+}
+.app-toast .app-toast-close .material-symbols-outlined {
+    font-size: 1.05rem;
+}
+
+.app-toast.app-toast-success {
+    border-left-color: var(--success-light);
+}
+.app-toast.app-toast-success .app-toast-icon {
+    color: var(--success-light);
+}
+.app-toast.app-toast-error {
+    border-left-color: #ef4444;
+}
+.app-toast.app-toast-error .app-toast-icon {
+    color: #ef4444;
+}
+.app-toast.app-toast-warn {
+    border-left-color: #f59e0b;
+}
+.app-toast.app-toast-warn .app-toast-icon {
+    color: #f59e0b;
+}
+.app-toast.app-toast-info {
+    border-left-color: var(--info-light);
+}
+.app-toast.app-toast-info .app-toast-icon {
+    color: var(--info-light);
+}
+
+/* ========================================
+   Glossary editor — UX additions
+   ======================================== */
+
+/* Saved indicator next to meta fields (name/source/target/category) */
+.glossary-saved-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--success-light);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+    user-select: none;
+}
+.glossary-saved-indicator.is-visible {
+    opacity: 1;
+}
+.glossary-saved-indicator .material-symbols-outlined {
+    font-size: 0.95rem;
+}
+.glossary-saved-indicator.is-saving {
+    color: var(--text-muted-light);
+}
+
+/* Search bar above the terms table */
+.glossary-search-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+.glossary-search-row input {
+    flex: 1;
+    padding: 0.45rem 0.7rem;
+    background: var(--background-outer);
+    border: 1px solid var(--border-light);
+    color: var(--text-dark);
+    font-size: 0.875rem;
+}
+.glossary-search-row input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(62, 90, 120, 0.15);
+}
+.glossary-search-count {
+    color: var(--text-muted-light);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+/* Inflected-forms hint shown above the terms table */
+.glossary-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    color: var(--text-dark);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+.glossary-hint .material-symbols-outlined {
+    font-size: 1.05rem;
+    line-height: 1.4;
+    color: var(--primary-light);
+    flex-shrink: 0;
+}
+.glossary-hint code {
+    padding: 1px 5px;
+    background: rgba(0, 0, 0, 0.05);
+    font-size: 0.85em;
+}
+html.dark .glossary-hint code {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* Sortable column headers */
+#glossaryTermsTable th.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+#glossaryTermsTable th.sortable:hover {
+    color: var(--primary-light);
+}
+#glossaryTermsTable th.sortable .sort-indicator {
+    display: inline-block;
+    margin-left: 0.2rem;
+    opacity: 0.4;
+    font-size: 0.85rem;
+}
+#glossaryTermsTable th.sortable.sort-active .sort-indicator {
+    opacity: 1;
+    color: var(--primary-light);
+}
+
+/* Bulk actions bar */
+.glossary-bulk-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    margin-bottom: 0.6rem;
+    background: var(--info-light-bg);
+    border: 1px solid var(--info-light);
+    font-size: 0.85rem;
+}
+.glossary-bulk-bar .glossary-bulk-count {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+.glossary-bulk-bar select {
+    padding: 0.3rem 0.5rem;
+    background: var(--background-outer);
+    border: 1px solid var(--border-light);
+    color: var(--text-dark);
+    font-size: 0.85rem;
+}
+.glossary-bulk-bar .bulk-spacer {
+    flex: 1;
+}
+
+/* Translate-tab glossary info card */
+.glossary-info-card {
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    font-size: 0.85rem;
+    color: var(--text-dark);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.glossary-info-card .glossary-info-meta {
+    color: var(--text-muted-light);
+}
+.glossary-info-card .glossary-info-link {
+    margin-left: auto;
+    color: var(--primary-light);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 600;
+}
+.glossary-info-card .glossary-info-link:hover {
+    text-decoration: underline;
+}
+
+#glossaryListTable tbody a,
+#styleListTable tbody a {
+    color: var(--primary-light);
+    text-decoration: none;
+    font-weight: 600;
+}
+#glossaryListTable tbody a:hover,
+#styleListTable tbody a:hover {
+    text-decoration: underline;
+}
+.glossary-info-card.is-warning {
+    border-left: 4px solid #f59e0b;
+    background: rgba(245, 158, 11, 0.08);
+}
+.glossary-info-card .glossary-info-warn {
+    color: #b45309;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+html.dark .glossary-info-card.is-warning {
+    background: rgba(245, 158, 11, 0.13);
+}
+html.dark .glossary-info-card .glossary-info-warn {
+    color: #fbbf24;
+}
+
+/* Drag & drop overlay */
+.glossary-drop-target {
+    transition: outline 0.15s, background 0.15s;
+}
+.glossary-drop-target.is-drag-over {
+    outline: 2px dashed var(--primary-light);
+    outline-offset: -6px;
+    background: rgba(62, 90, 120, 0.06);
+}
+
+/* NER status dots animation */
+.glossary-ner-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+.glossary-ner-loading .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--primary-light);
+    animation: glossary-ner-bounce 1.2s infinite ease-in-out both;
+}
+.glossary-ner-loading .dot:nth-child(2) { animation-delay: 0.15s; }
+.glossary-ner-loading .dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes glossary-ner-bounce {
+    0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+}
+
+/* NER source-file dropzone */
+.glossary-ner-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.4rem 1rem;
+    background: var(--background-light);
+    border: 1px dashed var(--border-light);
+    color: var(--text-muted-light);
+    transition: background 0.15s, border-color 0.15s;
+    text-align: center;
+}
+.glossary-ner-dropzone.is-drag-over {
+    border-color: var(--primary-light);
+    background: rgba(62, 90, 120, 0.08);
+}
+.glossary-ner-dropzone .ner-dropzone-primary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.glossary-ner-dropzone .ner-dropzone-or {
+    font-size: 0.85rem;
+}
+.glossary-ner-dropzone .ner-dropzone-hint {
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    opacity: 0.75;
+}
+
+/* NER candidate row dimmed when source == target — low value for strong models,
+   but the user can still tick it to opt the pair into the glossary. */
+.ner-row-identical {
+    opacity: 0.5;
+    transition: opacity 0.15s;
+}
+.ner-row-identical:hover {
+    opacity: 0.85;
+}
+.ner-row-identical .ner-target-input,
+.ner-row-identical .ner-category-select,
+.ner-row-identical .ner-gender-select {
+    background: transparent;
+}
+
+/* A character whose gender the sample did not reveal. Flagged rather than left
+   blank: an ungendered character is exactly the case where the model falls back
+   to "he" for everyone, so it is worth a human glance before adding the term. */
+.ner-gender-select.ner-gender-missing {
+    border-color: var(--warning-light, #f59e0b);
+}
+
+/* ========================================
+   Style preset editor header
+   ======================================== */
+
+/* The title row carries the back button, the title, the preset name, the mode
+   picker and the manual-edit badge — enough to wrap "Edit style" onto two
+   lines at the default 2rem padding. Tighter padding, a non-breaking title,
+   and an elliptical name keep it on one line; the save/export/delete actions
+   live in their own row below. */
+.style-editor-header {
+    flex-wrap: wrap;
+    /* The toolbar row right below shares the same background and carries the
+       separator, so the header must not draw a second rule between them. */
+    border-bottom: none;
+}
+
+.style-editor-header h2 {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.style-editor-header .style-editor-back {
+    padding: 0.5rem;
+}
+
+.style-editor-header .style-editor-name {
+    flex: 1 1 10rem;
+    width: auto;
+    min-width: 8rem;
+    padding: 0 0.75rem;
+    font-size: 0.95rem;
+    border: 1px solid var(--border-light);
+}
+
+.style-editor-header .style-editor-mode {
+    width: auto;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.85rem;
+}
+
+.style-editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 2rem;
+    background: var(--background-light);
+    border-bottom: 1px solid var(--border-light);
+}
+
+/* ========================================
+   Style-extraction rule blocks
+   ======================================== */
+
+/* A style rule is a full sentence, not a short term: a table row truncates it
+   to an unreadable sliver. Each rule therefore gets its own block with a
+   wrapping, auto-growing textarea. Used by both the extraction modal's
+   candidate list and the preset editor. */
+.style-rule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+}
+
+.style-rule-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0.85rem;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    transition: opacity 0.15s, border-color 0.15s;
+}
+
+.style-rule-card-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.style-rule-dimension-badge {
+    padding: 0.15rem 0.55rem;
+    background: var(--background-outer);
+    border: 1px solid var(--border-light);
+    color: var(--text-muted-light);
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.style-rule-card .style-rule-instruction {
+    width: 100%;
+    min-height: 3.6rem;
+    line-height: 1.5;
+    resize: vertical;
+    overflow: hidden;
+}
+
+/* Flagged-and-unchecked rules recede without disappearing — same treatment as
+   the glossary's source == target rows. One click re-enables them. */
+.style-rule-card.is-muted {
+    opacity: 0.55;
+}
+.style-rule-card.is-muted:hover {
+    opacity: 0.9;
+}
+
+.style-rule-flag {
+    color: var(--danger-light);
+    font-size: 1.05rem;
+    cursor: help;
+}
+
+/* The quoted excerpt that justifies the rule. Review aid only — it is never
+   written into a preset. */
+.style-rule-evidence {
+    margin: 0;
+    padding-left: 0.6rem;
+    border-left: 2px solid var(--border-light);
+    color: var(--text-muted-light);
+    font-size: 0.8rem;
+    font-style: italic;
+    line-height: 1.45;
+}
+
+.style-rule-selectall {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.6rem;
+    color: var(--text-muted-light);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.style-rule-card-head .style-rule-remove {
+    margin-left: auto;
+}
+
+.style-rule-card-head .style-rule-dimension {
+    width: auto;
+    min-width: 11rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.85rem;
+}
+
+/* NER selected-file pill */
+.glossary-ner-file-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.55rem;
+    padding: 0.5rem 0.65rem;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    font-size: 0.85rem;
+}
+.glossary-ner-file-pill .ner-file-pill-name {
+    flex: 1;
+    font-weight: 500;
+    color: var(--text-dark);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.glossary-ner-file-pill .ner-file-pill-size {
+    color: var(--text-muted-light);
+    font-variant-numeric: tabular-nums;
+}
+.glossary-ner-file-pill .ner-file-clear-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted-light);
+    cursor: pointer;
+    padding: 0.15rem;
+    line-height: 0;
+}
+.glossary-ner-file-pill .ner-file-clear-btn:hover {
+    background: var(--background-outer);
+    color: var(--text-dark);
+}
+
+/* Empty state with action buttons */
+.glossary-empty-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 2.2rem 1rem;
+}
+.glossary-empty-cta p {
+    color: var(--text-muted-light);
+    margin: 0;
+}
+.glossary-empty-cta-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+/* Preview-block modal pre */
+#glossary-preview-modal .preview-block-output {
+    white-space: pre-wrap;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    padding: 0.7rem 0.9rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: var(--text-dark);
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+/* ========================================
+   NER Auto-extract candidates modal
+   ======================================== */
+.ner-modal-content {
+    max-width: 720px;
+}
+.ner-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    color: var(--text-dark);
+    font-weight: 700;
+}
+.ner-modal-title .material-symbols-outlined {
+    color: var(--primary-light);
+    font-size: 1.4rem;
+}
+.ner-modal-intro {
+    margin: 0 0 1.25rem 0;
+    color: var(--text-muted-light);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+.ner-modal-intro strong {
+    color: var(--text-dark);
+    font-weight: 600;
+}
+
+/* Settings row */
+.ner-settings-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.25rem;
+    margin-top: 1.1rem;
+    flex-wrap: wrap;
+}
+.ner-settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+.ner-settings-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted-light);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.ner-settings-input {
+    width: 110px;
+    padding: 0.5rem 0.75rem;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    color: var(--text-dark);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.ner-settings-input::-webkit-outer-spin-button,
+.ner-settings-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.ner-settings-input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(62, 90, 120, 0.12);
+}
+.ner-status {
+    margin-left: auto;
+    align-self: center;
+    font-size: 0.85rem;
+    color: var(--text-muted-light);
+    font-style: italic;
+    min-height: 1.2em;
+}
+.ner-status:empty {
+    display: none;
+}
+
+/* Results step */
+.ner-warnings {
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--text-dark);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+html.dark .ner-warnings {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+}
+.ner-warnings ul {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+.ner-warnings li + li {
+    margin-top: 0.25rem;
+}
+.ner-results-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.85rem;
+    flex-wrap: wrap;
+}
+.ner-results-count-label {
+    font-size: 0.95rem;
+    color: var(--text-dark);
+}
+.ner-results-count-label strong {
+    color: var(--primary-light);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-right: 0.25rem;
+}
+.ner-results-new-count {
+    color: var(--text-muted-light);
+    font-weight: 400;
+    margin-left: 0.35rem;
+}
+.ner-results-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted-light);
+    font-style: italic;
+}
+.ner-results-table-wrap {
+    max-height: 380px;
+    overflow-y: auto;
+    border: 1px solid var(--border-light);
+    background: var(--background-light);
+}
+.ner-results-table-wrap #ner-candidates-table {
+    margin: 0;
+}
+
+/* Footer button icons inside the NER modal */
+#ner-modal .modal-footer .btn .material-symbols-outlined {
+    font-size: 1rem;
+    margin-right: 0.25rem;
+    vertical-align: -2px;
+}
+
+/* ========================================
+   Cost Estimate Badge (paid API estimation)
+   ======================================== */
+.cost-badge {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+    padding: 0.45rem 0.75rem;
+    background: var(--background-light);
+    color: var(--text-dark);
+    font-size: 0.85rem;
+    line-height: 1.2;
+    border: 1px solid var(--border-light);
+    user-select: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.cost-badge .cost-badge-icon {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.cost-badge .cost-badge-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cost-badge .cost-badge-edit {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    color: var(--primary-light);
+    padding: 0.15rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.cost-badge .cost-badge-edit:hover {
+    background: var(--primary-light);
+    color: #ffffff;
+}
+.cost-badge.cost-free {
+    color: var(--success-light);
+}
+.cost-badge.cost-free .cost-badge-icon {
+    color: var(--success-light);
+}
+.cost-badge.cost-estimated {
+    color: var(--text-dark);
+}
+.cost-badge.cost-estimated .cost-badge-icon {
+    color: var(--primary-light);
+}
+.cost-badge.cost-loading,
+.cost-badge.cost-unknown {
+    color: var(--text-muted-light);
+}
+.cost-badge.cost-error {
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.3);
+}
+html.dark .cost-badge.cost-error {
+    color: #f87171;
+}
+.cost-badge .cost-spinning {
+    animation: cost-spin 0.9s linear infinite;
+}
+@keyframes cost-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* Edit pricing modal */
+.cost-pricing-modal {
+    max-width: 480px;
+}
+.cost-pricing-subtitle {
+    margin: 0 0 0.5rem 0;
+    color: var(--text-muted-light);
+    font-size: 0.9rem;
+}
+.cost-pricing-subtitle strong {
+    color: var(--text-dark);
+    font-weight: 600;
+}
+.cost-pricing-help {
+    margin: 0 0 1rem 0;
+    color: var(--text-muted-light);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+.cost-pricing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+.cost-pricing-note {
+    margin: 1rem 0 0 0;
+    padding: 0.5rem 0.75rem;
+    background: var(--info-light-bg);
+    color: var(--info-light);
+    font-size: 0.8125rem;
+}
+
+/* ========================================
+   Update Banner (auto-update notification)
+   ======================================== */
+.update-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 1rem 0;
+    padding: 0.75rem 1rem;
+    background: var(--info-light-bg);
+    border: 1px solid var(--info-light);
+    color: var(--text-dark);
+    font-size: 0.9rem;
+}
+.update-banner.hidden { display: none; }
+.update-banner__text { flex: 1 1 auto; }
+.update-banner__text strong { color: var(--info-light); }
+.update-banner__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+}
+.update-banner__actions .btn {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.update-banner__close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted-light);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+}
+.update-banner__close:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--text-dark);
+}
+html.dark .update-banner__close:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* Modal-like overlay used while the update is running / restarting. */
+.update-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 22, 35, 0.6);
+    backdrop-filter: blur(2px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+.update-overlay.hidden { display: none; }
+.update-overlay__panel {
+    background: var(--background-outer);
+    color: var(--text-dark);
+    padding: 1.5rem 1.75rem;
+    max-width: 640px;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-light);
+}
+.update-overlay__title {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+.update-overlay__step {
+    margin: 0 0 1rem 0;
+    color: var(--text-muted-light);
+    font-size: 0.9rem;
+}
+.update-overlay__log {
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    padding: 0.75rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--text-muted-light);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.update-overlay__actions {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+.update-overlay__error {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0.75rem;
+    background: rgba(220, 38, 38, 0.12);
+    color: #dc2626;
+    font-size: 0.85rem;
+}
+html.dark .update-overlay__error { color: #fca5a5; }
+
+/* ========================================
+   Sample & Compare tab
+   ======================================== */
+
+.sample-mode-btn {
+    padding: 0.5rem 1rem;
+}
+/* Doubled class so it outranks the later `.btn-secondary` theme override,
+   which otherwise wipes the selected state. */
+.sample-mode-btn.sample-mode-btn-active,
+.sample-mode-btn.sample-mode-btn-active:hover {
+    background: var(--ink);
+    color: var(--paper-hi);
+    border-color: var(--ink);
+}
+
+.sample-column-card {
+    /* Card surface tone, so the input wells inside the card stand out. */
+    background: var(--background-light);
+}
+
+/* While a Run is in flight, lock the column editor: editing a provider/model
+   mid-run would race the arriving cell_done events. */
+#sampleColumns.is-running {
+    pointer-events: none;
+    opacity: 0.6;
+}
+
+/* Give the provider/model searchable-selects and the endpoint input a clear
+   input-well surface so they don't melt into the card background. */
+.sample-column-card .searchable-select,
+.sample-column-card .sample-endpoint-input,
+.sample-column-card .sample-instructions-select,
+.sample-column-card .sample-glossary-select {
+    background: var(--background-outer);
+    border: 1px solid var(--border-light);
+}
+.sample-column-card .sample-endpoint-input,
+.sample-column-card .sample-instructions-select,
+.sample-column-card .sample-glossary-select {
+    box-sizing: border-box;
+}
+html.dark .sample-column-card .searchable-select,
+html.dark .sample-column-card .sample-endpoint-input,
+html.dark .sample-column-card .sample-instructions-select,
+html.dark .sample-column-card .sample-glossary-select {
+    background: var(--background-inset);
+    border-color: #444444;
+}
+
+.sample-warning {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: rgba(245, 158, 11, 0.12);
+    color: #92400e;
+    border-left: 3px solid #f59e0b;
+    font-size: 0.875rem;
+}
+html.dark .sample-warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+}
+.sample-warning-error {
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--danger-light);
+    border-left-color: var(--danger-light);
+}
+html.dark .sample-warning-error {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+.sample-warning-success {
+    background: var(--success-light-bg);
+    color: var(--success-ink);
+    border-left-color: var(--success-light);
+}
+html.dark .sample-warning-success {
+    background: var(--success-light-bg);
+    color: var(--success-ink);
+}
+.sample-warning-info {
+    background: rgba(59, 130, 246, 0.12);
+    color: #1d4ed8;
+    border-left-color: #3b82f6;
+}
+html.dark .sample-warning-info {
+    background: rgba(59, 130, 246, 0.18);
+    color: #93c5fd;
+}
+
+.sample-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.sample-card {
+    background: var(--background-outer);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+}
+html.dark .sample-card {
+    background: var(--background-outer);
+    border: 1px solid var(--border-light);
+}
+
+.sample-card-source {
+    padding: 12px 14px;
+    padding-right: 42px;
+    background: var(--background-light);
+    position: relative;
+}
+.sample-file-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    margin: 12px 0;
+    background: var(--background-light);
+    border: 1px solid var(--border-light);
+    position: relative;
+}
+.sample-file-cover {
+    width: 64px;
+    height: 84px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--background-outer);
+    color: var(--primary-light);
+    overflow: hidden;
+}
+.sample-file-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.sample-file-cover .material-symbols-outlined {
+    font-size: 36px;
+}
+.sample-file-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sample-file-label {
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted-light);
+    font-weight: 600;
+}
+.sample-file-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sample-file-details {
+    font-size: 0.8125rem;
+    color: var(--text-muted-light);
+}
+.sample-file-remove {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    flex-shrink: 0;
+}
+.sample-file-remove:hover {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+}
+.sample-file-remove .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.sample-card-remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.sample-card-remove:hover {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+}
+.sample-card-remove .material-symbols-outlined {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.sample-add-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+}
+.sample-empty {
+    text-align: center;
+    color: var(--text-muted-light);
+    font-style: italic;
+    padding: 18px;
+}
+.sample-card-source-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+.sample-card-source-index {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--primary-light);
+}
+.sample-card-source-label {
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted-light);
+    font-weight: 600;
+}
+.sample-card-source-text {
+    white-space: pre-wrap;
+    line-height: 1.55;
+    color: var(--text-dark);
+    font-size: 0.9375rem;
+}
+
+.sample-card-results {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.sample-llm-block {
+    padding: 12px 14px;
+    border: 1px solid var(--border-light);
+    background: var(--background-outer);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.sample-llm-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--border-light);
+}
+.sample-llm-index {
+    font-size: 0.6875rem;
+    color: var(--text-muted-light);
+    font-weight: 700;
+}
+.sample-llm-provider {
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted-light);
+    font-weight: 700;
+}
+.sample-llm-model {
+    font-weight: 700;
+    color: var(--text-dark);
+}
+.sample-llm-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.sample-phase {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sample-phase-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted-light);
+}
+.sample-output {
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+/* Refined output: by default read as clean prose — the final text with the
+   added words highlighted in the success tint and the removed words hidden. Hovering the
+   block reveals the full word-level diff (struck-through removals in red). */
+.sample-output-diff ins {
+    background: color-mix(in srgb, var(--success-light) 18%, transparent);
+    text-decoration: none;
+    padding: 0 2px;
+}
+.sample-output-diff del {
+    display: none;
+}
+.sample-output-diff:hover del {
+    display: inline;
+    background: rgba(239, 68, 68, 0.18);
+    text-decoration: line-through;
+    padding: 0 2px;
+}
+html.dark .sample-output-diff ins {
+    background: color-mix(in srgb, var(--success-light) 26%, transparent);
+}
+html.dark .sample-output-diff:hover del {
+    background: rgba(239, 68, 68, 0.26);
+}
+
+.sample-phase-error {
+    border-left: 3px solid var(--danger-light);
+    padding-left: 8px;
+    background: rgba(239, 68, 68, 0.06);
+}
+.sample-error-text {
+    color: var(--danger-light);
+    font-size: 0.8125rem;
+    white-space: pre-wrap;
+}
+
+.sample-cell-footer {
+    font-size: 0.75rem;
+    color: var(--text-muted-light);
+    border-top: 1px dashed var(--border-light);
+    padding-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.sample-badge {
+    font-family: var(--font-ui);
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+.sample-badge-truncated {
+    background: rgba(245, 158, 11, 0.18);
+    color: #92400e;
+}
+html.dark .sample-badge-truncated {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fbbf24;
+}
+.sample-badge-fallback {
+    background: rgba(168, 85, 247, 0.18);
+    color: #6b21a8;
+}
+html.dark .sample-badge-fallback {
+    background: rgba(168, 85, 247, 0.22);
+    color: #c084fc;
+}
+
+.sample-cell-skeleton {
+    height: 56px;
+    background: linear-gradient(
+        90deg,
+        var(--border-light) 0%,
+        var(--background-light) 50%,
+        var(--border-light) 100%
+    );
+    background-size: 200% 100%;
+    animation: sample-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.sample-cell-pending {
+    min-height: 56px;
+    padding: 14px 16px;
+    background: var(--background-light);
+    color: var(--text-muted-light);
+    font-size: 0.8125rem;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px dashed var(--border-light);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.sample-cell-pending:hover {
+    background: var(--background-outer);
+    color: var(--primary-light);
+    border-color: var(--primary-light);
+}
+.sample-llm-block.is-disabled .sample-cell-pending,
+.sample-cell-pending.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+.sample-cell-pending.is-disabled:hover {
+    background: var(--background-light);
+    color: var(--text-muted-light);
+    border-color: var(--border-light);
+}
+@keyframes sample-skeleton-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* ========================================
+   Quick LLM test (per-file, Translate tab)
+   ======================================== */
+
+/* Flask pill on each Selected-Files row (icon + label), grouped with remove. */
+.file-test-btn {
+    margin-left: auto;
+    padding: 4px 10px 4px 8px;
+    border: 1px solid var(--accent, #1a52ad);
+    background: var(--accent, #1a52ad);
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+.file-test-btn + .file-remove-btn { margin-left: 8px; }
+
+.file-test-btn:hover {
+    background: var(--accent-hover, #15448f);
+    border-color: var(--accent-hover, #15448f);
+}
+.file-test-btn .material-symbols-outlined { font-size: 16px; }
+
+/* Queue row, right side: quick test followed by the source-file shortcuts
+   (open / reveal, the Files tab actions) on one line, all solid accent
+   with white content; only quick test keeps a text label. */
+.file-side-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+.file-side-actions .file-test-btn { margin-left: 0; }
+.file-side-actions + .file-remove-btn { margin-left: 0; }
+.file-source-actions { gap: 4px; }
+.file-source-actions .file-action-btn {
+    width: 27px;
+    height: 27px;
+}
+.file-source-actions .file-action-btn .material-symbols-outlined { font-size: 16px; }
+
+.quick-test-content { max-width: 720px; }
+
+/* Header: title stacked over the "full test" hand-off link. */
+.quick-test-header-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+/* Hand-off to the full comparison: a solid accent button, like the
+   other actions of the queue row. */
+.quick-test-compare-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    align-self: flex-start;
+    padding: 5px 12px 5px 10px;
+    border: 1px solid var(--accent, #1a52ad);
+    background: var(--accent, #1a52ad);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.quick-test-compare-link:hover {
+    background: var(--accent-hover, #15448f);
+    border-color: var(--accent-hover, #15448f);
+}
+.quick-test-compare-link .material-symbols-outlined { font-size: 1rem; }
+.quick-test-compare-link .quick-test-compare-arrow { transition: transform 0.15s ease; }
+.quick-test-compare-link:hover .quick-test-compare-arrow { transform: translateX(3px); }
+
+.quick-test-intro {
+    margin: 0 0 1rem;
+    color: var(--text-muted-light);
+    font-size: 0.9rem;
+}
+
+.quick-test-summary {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-light);
+    background: var(--background-outer);
+}
+.quick-test-summary-llm {
+    color: var(--text-dark);
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.quick-test-summary-sep { opacity: 0.5; }
+.quick-test-chips {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.quick-test-chip {
+    font-family: var(--font-ui);
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: rgba(99, 102, 241, 0.18);
+    color: #4f46e5;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+}
+
+.quick-test-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.quick-test-card {
+    border: 1px solid var(--border-light);
+    padding: 12px 14px;
+    background: var(--background-light);
+}
+.quick-test-source {
+    color: var(--text-muted-light);
+    font-size: 0.85rem;
+    font-style: italic;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed var(--border-light);
+    white-space: pre-wrap;
+}
+.quick-test-result .sample-output { font-size: 0.9rem; }
+
+.quick-test-loading,
+.quick-test-error {
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--text-muted-light);
+    font-size: 0.9rem;
+}
+.quick-test-error { color: #dc2626; }
+
+/* Shared "work in flight" ring. `.quick-test-spinner` is the original name,
+   kept so its existing markup keeps working; `.inline-spinner` is the generic
+   alias any label can append (e.g. the progress header while auto glossary /
+   style run, where the bar has no chunk to advance yet). */
+.quick-test-spinner,
+.inline-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-left: 6px;
+    border: 2px solid var(--border-light);
+    border-top-color: #4f46e5;
+    vertical-align: middle;
+    animation: spin 0.8s linear infinite;
+}
+
+/* Users who ask for reduced motion get a static ring rather than a rotating
+   one — the label text already says what is happening. */
+@media (prefers-reduced-motion: reduce) {
+    .quick-test-spinner,
+    .inline-spinner {
+        animation: none;
+    }
+}
+
+/* ========================================
+   Shape scale — global corner radii
+
+   Single source of truth for corner shape: every element corner in
+   the app is set here from a three-step scale, so no other rule in
+   this file declares border-radius (except the scrollbar and range
+   thumbs, which live in pseudo-elements `*` does not reach).
+   The rules live in a cascade layer on purpose: for `!important`
+   declarations the layer order is inverted, so a layered
+   `!important` beats every unlayered one whatever its specificity.
+   That covers the inline <style> block in translation_interface.html
+   and the `style="border-radius: …"` strings injected by the JS
+   modules.
+
+   Scale:  --r-sm  chips, badges, small controls
+           --r-md  buttons, fields, dropdowns, inner panels
+           --r-lg  outer cards and modals
+   Full circles are kept only where roundness carries meaning:
+   status dots, spinners, range thumbs.
+   ======================================== */
+@layer square-ui {
+    :root {
+        --r-sm: 6px;
+        --r-md: 11px;
+        --r-lg: 18px;
+        --r-pill: 999px;
+    }
+
+    *,
+    *::before,
+    *::after {
+        border-radius: var(--r-sm) !important;
+    }
+
+    /* Structural elements that only draw a single edge or sit inside a
+       table: a radius there bends the line ends instead of rounding a box. */
+    .header,
+    table, thead, tbody, tr, th, td,
+    hr,
+    .tab-nav .tab-btn,
+    .tab-nav .tab-btn::before,
+    .card-header,
+    .card-body {
+        border-radius: 0 !important;
+    }
+
+    .btn,
+    .form-control,
+    .neu-inset-light,
+    .searchable-select-display,
+    .searchable-select-dropdown,
+    .file-upload,
+    .progress-section,
+    .progress-bar-container,
+    .stat-card,
+    .log-container,
+    .preflight-panel,
+    .recommendation-panel,
+    .term-fix-panel,
+    .message,
+    .toast {
+        border-radius: var(--r-md) !important;
+    }
+
+    .main-card,
+    .modal-content,
+    .update-overlay__panel {
+        border-radius: var(--r-lg) !important;
+    }
+
+    /* Every button reads as a pill: the round end is the "clickable"
+       cue, while fields and panels keep soft rectangular corners. */
+    .btn,
+    .post-mode-btn,
+    .key-status,
+    .header .header-lang-wrapper,
+    .header #themeToggleBtn {
+        border-radius: var(--r-pill) !important;
+    }
+
+    .status-dot,
+    .key-status::before,
+    .glossary-ner-loading .dot,
+    .quick-test-spinner,
+    .inline-spinner {
+        border-radius: 50% !important;
+    }
+
+    svg rect {
+        rx: 0 !important;
+        ry: 0 !important;
+    }
+
+    /* Range thumbs live in the native shadow tree, which `*` does not
+       reach. Kept in separate rules: an unknown vendor pseudo-element
+       invalidates a whole selector list. */
+    input[type="range"]::-webkit-slider-thumb {
+        border-radius: 50% !important;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+        border-radius: 50% !important;
+    }
+}
+
+/* ========================================
+   Bold budget — weight reserved for buttons
+
+   Bold is the affordance marker for "this is clickable". Fields and
+   dropdowns display data, so they run at normal weight.
+
+   Written as a subtree reset: one rule per widget family is the
+   single source of field weight (no other rule in this file sets
+   font-weight on .form-control or inside a searchable-select), and
+   any markup added later inherits the rule for free.
+
+   Buttons are simply not in the selector list, so .btn, .btn-sm and
+   .glossary-toolbar-btn keep their own weights — nothing is
+   re-asserted here, which means their styling stays the single
+   source of truth for button weight.
+
+   Layered for the same reason as the shape scale: `!important` in a
+   layer outranks every unlayered declaration, including the inline
+   `style="font-weight: 600"` strings the JS modules inject.
+   ======================================== */
+@layer input-weight {
+    /* Native fields. Submit/button/reset inputs are real buttons and
+       are left out. */
+    input:not([type="submit"]):not([type="button"]):not([type="reset"]),
+    textarea,
+    select,
+    select option,
+    .form-control {
+        font-weight: 400 !important;
+    }
+
+    /* Tier-1 exception: the language pickers carry a little more weight. */
+    #sourceLang,
+    #targetLang {
+        font-weight: 500 !important;
+    }
+
+    /* Custom dropdowns: the trigger, and the panel — which is portalled
+       to <body>, so it is not a descendant of .searchable-select and
+       needs its own selector. */
+    .searchable-select,
+    .searchable-select *,
+    .searchable-select-dropdown,
+    .searchable-select-dropdown * {
+        font-weight: 400 !important;
+    }
+}
+
+/* ========================================
+   Phone and small tablet layout
+
+   Same tiers, re-flowed for a narrow screen:
+   - Header: logo and display controls share the first row; the tab nav
+     takes a full second row and scrolls sideways instead of wrapping,
+     so the sticky header never grows past two short rows.
+   - Touch: chrome controls and tabs get at least a 40px hit area.
+   - Fields render at 16px so iOS Safari does not zoom on focus.
+   - Start spans the full width: it is the tier-1 action of the screen.
+   ======================================== */
+@media (max-width: 768px) {
+    body {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .header {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .header .logo-section {
+        order: 1;
+    }
+
+    .header .status-section {
+        order: 2;
+        margin-left: auto;
+        min-width: 0;
+    }
+
+    /* .header prefix: the template's inline <style> also targets
+       #topTabNav and loads after this file. */
+    .header #topTabNav {
+        order: 3;
+        flex: 0 0 100%;
+        flex-wrap: nowrap;
+        gap: 0 1.25rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .header #topTabNav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tab-nav .tab-btn {
+        flex: 0 0 auto;
+        min-height: 2.5rem;
+        white-space: nowrap;
+    }
+
+    .header .status-indicator span {
+        max-width: 7rem;
+    }
+
+    .header .header-lang-wrapper,
+    .header #themeToggleBtn {
+        height: 2.5rem;
+        min-width: 2.5rem;
+        justify-content: center;
+    }
+
+    .card-header,
+    .card-body {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    /* Card titles and toolbars wrap instead of being clipped by the
+       card's overflow: hidden (Files, Glossaries, Styles headers). */
+    .card-header,
+    .file-actions {
+        flex-wrap: wrap;
+    }
+
+    .file-actions .btn {
+        flex: 1 1 9rem;
+    }
+
+    .form-control {
+        font-size: 16px;
+    }
+
+    .file-upload {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .btn-launch--hero {
+        width: 100%;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* Wide data tables scroll inside their own box rather than pushing
+       the page sideways. */
+    #glossaryListTable,
+    #glossaryTermsTable,
+    #styleListTable,
+    .file-table {
+        display: block !important;
+        overflow-x: auto;
+        max-width: 100%;
+    }
+}
+
+/* ========================================
+   Lab paper theme
+
+   Warm paper page with a faint cutting-mat grid, frosted-glass cards,
+   ink-black pill buttons, one cobalt accent reserved for the tier-1
+   action (Start), monospace uppercase kickers for field labels and an
+   old-style serif for titles.
+
+   Kept as one block at the end of the file so the whole look can be
+   tuned (or dropped) in a single place. It only re-points tokens and
+   overrides surface treatment; layout and tiers are untouched.
+   ======================================== */
+
+:root {
+    --paper: #f1eadc;
+    --paper-hi: #fbf7ee;
+    --ink: #1d1b16;
+    --ink-2: rgba(29, 27, 22, 0.78);
+    --ink-3: rgba(29, 27, 22, 0.62);
+    --rule: rgba(29, 27, 22, 0.16);
+    --rule-soft: rgba(29, 27, 22, 0.09);
+    --accent: #1a52ad;
+    --accent-hover: #15448f;
+    --accent-soft: rgba(26, 82, 173, 0.11);
+    --grid-line: rgba(29, 27, 22, 0.045);
+
+    --frost-bg: rgba(250, 246, 238, 0.8);
+    --frost-blur: blur(22px) saturate(1.25);
+    --frost-edge: rgba(255, 255, 255, 0.62);
+    --frost-shadow:
+        0 0 0 1px rgba(29, 27, 22, 0.07),
+        0 1px 0 rgba(255, 255, 255, 0.75) inset,
+        0 24px 46px -26px rgba(40, 28, 10, 0.55),
+        0 3px 10px -4px rgba(40, 28, 10, 0.2);
+
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Cascadia Code", Consolas, "Liberation Mono", Menlo, monospace;
+
+    /* Re-point the existing palette onto paper and ink. */
+    --primary-light: var(--ink);
+    --primary-light-hover: #3a362d;
+    --background-outer: var(--paper);
+    --background-light: var(--paper-hi);
+    --background-inset: #f6f0e4;
+    --text-dark: var(--ink);
+    --text-muted-light: var(--ink-2);
+    --text-faint: var(--ink-3);
+    --border-light: var(--rule-soft);
+    --border-strong: var(--rule);
+    --primary-tint: rgba(29, 27, 22, 0.035);
+    --primary-tint-border: rgba(29, 27, 22, 0.28);
+    --llm-chip-bg: rgba(29, 27, 22, 0.08);
+    --shadow-soft: var(--frost-shadow);
+}
+
+html.dark {
+    --paper: #17150f;
+    --paper-hi: #24211a;
+    --ink: #f1eadc;
+    --ink-2: rgba(241, 234, 220, 0.78);
+    --ink-3: rgba(241, 234, 220, 0.56);
+    --rule: rgba(241, 234, 220, 0.16);
+    --rule-soft: rgba(241, 234, 220, 0.09);
+    --accent: #5b8fe0;
+    --accent-hover: #77a3e8;
+    --accent-soft: rgba(91, 143, 224, 0.16);
+    --grid-line: rgba(241, 234, 220, 0.035);
+
+    --frost-bg: rgba(36, 33, 26, 0.78);
+    --frost-edge: rgba(255, 255, 255, 0.07);
+    --frost-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.35),
+        0 1px 0 rgba(255, 255, 255, 0.05) inset,
+        0 24px 46px -26px rgba(0, 0, 0, 0.8),
+        0 3px 10px -4px rgba(0, 0, 0, 0.4);
+
+    --primary-light: var(--ink);
+    --primary-light-hover: #ffffff;
+    --background-outer: var(--paper);
+    --background-light: var(--paper-hi);
+    --background-inset: #1d1a14;
+    --text-dark: var(--ink);
+    --text-muted-light: var(--ink-2);
+    --text-faint: var(--ink-3);
+    --border-light: var(--rule-soft);
+    --border-strong: var(--rule);
+    --primary-tint: rgba(241, 234, 220, 0.03);
+    --primary-tint-border: rgba(241, 234, 220, 0.24);
+    --llm-chip-bg: rgba(241, 234, 220, 0.1);
+    --shadow-soft: var(--frost-shadow);
+}
+
+/* Page: paper with a faint 24px grid, like a cutting mat. */
+body {
+    background-color: var(--paper);
+    background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-attachment: fixed;
+}
+
+/* Header: translucent frosted strip instead of a solid band. */
+.header {
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom-color: var(--rule-soft);
+}
+
+.header .logo-text h2 {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+}
+
+.header .logo-text .app-version {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+}
+
+.header .tab-nav .tab-btn {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--ink-2);
+}
+
+.header .tab-nav .tab-btn-active {
+    color: var(--ink);
+    font-weight: 500;
+    border-bottom-color: var(--accent);
+}
+
+.header .header-lang-wrapper {
+    background: color-mix(in srgb, var(--paper-hi) 72%, transparent);
+    border: 1px solid var(--rule);
+}
+
+/* Cards: frosted glass panels. */
+.main-card,
+.modal-content {
+    background: var(--frost-bg);
+    -webkit-backdrop-filter: var(--frost-blur);
+    backdrop-filter: var(--frost-blur);
+    border: 1px solid var(--frost-edge);
+    box-shadow: var(--frost-shadow);
+}
+
+.card-header {
+    background: transparent;
+    border-bottom-color: var(--rule-soft);
+}
+
+.card-header h2 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+}
+
+/* Field labels as monospace kickers. */
+.form-group label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-3);
+}
+
+/* Fields sit on brighter paper, not pure white. */
+.form-control,
+.neu-inset-light .form-control,
+.form-control:focus {
+    background-color: var(--paper-hi);
+    color: var(--ink);
+}
+
+html.dark .form-control,
+html.dark .neu-inset-light .form-control,
+html.dark .form-control:focus {
+    background-color: var(--background-inset);
+}
+
+.neu-inset-light {
+    background: var(--paper-hi);
+    border-color: var(--rule);
+}
+
+.neu-inset-light:hover {
+    border-color: rgba(127, 120, 105, 0.55);
+}
+
+.neu-inset-light:focus-within,
+.neu-inset-light:has(#targetLang) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.form-control::placeholder {
+    color: var(--ink-3);
+}
+
+/* Buttons: ink pill, ghost pill, cobalt pill for Start. */
+.btn {
+    font-size: 0.84375rem;
+    font-weight: 550;
+    letter-spacing: 0.005em;
+}
+
+.btn-primary {
+    background: var(--ink);
+    color: var(--paper-hi);
+    border: 1px solid var(--ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--primary-light-hover);
+}
+
+.btn-secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid rgba(127, 120, 105, 0.45);
+}
+
+.btn-secondary:hover {
+    background: var(--rule-soft);
+    border-color: var(--ink-3);
+}
+
+.btn-launch {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fffdf7;
+    box-shadow: 0 10px 22px -12px var(--accent);
+}
+
+.btn-launch:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.btn-launch:disabled {
+    background: color-mix(in srgb, var(--accent) 45%, var(--paper));
+    border-color: transparent;
+    opacity: 1;
+}
+
+.glossary-toolbar-btn.btn-primary {
+    box-shadow: none;
+}
+
+/* Drop zone: quiet paper well instead of a tinted slate box. */
+.file-upload {
+    background: var(--primary-tint);
+    border-color: var(--primary-tint-border);
+}
+
+.file-upload:hover,
+.file-upload.dragging {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.file-upload .upload-icon {
+    background: var(--ink);
+}
+
+.file-upload .upload-icon .material-symbols-outlined {
+    color: var(--paper-hi);
+}
+
+.file-upload h3 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 500;
+}
+
+.file-upload .browse-btn {
+    color: var(--accent);
+}
+
+/* Progress: thin ink track, cobalt fill. */
+.progress-bar-container {
+    background: var(--rule-soft);
+}
+
+.progress-bar {
+    background: var(--accent);
+}
+
+/* Run figures and log read like instrument readouts. */
+.stat-card {
+    border-color: var(--rule-soft);
+    background: color-mix(in srgb, var(--paper-hi) 55%, transparent);
+}
+
+.log-container {
+    font-family: var(--font-mono);
+}
+
+/* Icons inside a button follow the button ink, including in card headers
+   where .card-header .material-symbols-outlined would grey them out. */
+.btn .material-symbols-outlined,
+.card-header .btn .material-symbols-outlined {
+    color: inherit;
+}
+
+/* ----------------------------------------
+   Lab paper theme: neutral wells, fewer frames
+
+   Inside a card, boxes are told apart by a flat neutral fill (light grey
+   with a hint of beige) rather than by an outline. Borders are kept only
+   where they carry state: focus, drag-over, the chosen target language.
+   Sections within a card are split by a single hairline rule.
+   ---------------------------------------- */
+
+:root {
+    /* Wells sit a step lighter than the frosted card (raised paper),
+       held by a hairline ring instead of a border. */
+    --well: rgba(255, 253, 247, 0.72);
+    --well-hover: rgba(255, 253, 247, 0.95);
+    --well-strong: rgba(29, 27, 22, 0.07);
+    --well-ring: 0 0 0 1px rgba(29, 27, 22, 0.06);
+}
+
+html.dark {
+    --well: #2b2822;
+    --well-hover: #332f28;
+    --well-strong: #3b362e;
+    --well-ring: 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+:root,
+html.dark {
+    --llm-chip-bg: var(--well-strong);
+    --option-chip-bg: var(--well);
+    --option-chip-border: var(--well);
+    --background-inset: var(--well);
+}
+
+/* Fields: borderless wells; brighter paper and an accent ring on focus. */
+.neu-inset-light,
+html.dark .neu-inset-light {
+    background: var(--well);
+    border-color: transparent;
+}
+
+.neu-inset-light .form-control,
+.form-control,
+html.dark .form-control,
+html.dark .neu-inset-light .form-control {
+    background-color: var(--well);
+}
+
+.neu-inset-light:hover {
+    border-color: transparent;
+    background: var(--well-hover);
+}
+
+.neu-inset-light:hover .form-control {
+    background-color: var(--well-hover);
+}
+
+.neu-inset-light:focus-within,
+.neu-inset-light:focus-within .form-control,
+.form-control:focus,
+html.dark .form-control:focus,
+html.dark .neu-inset-light:focus-within .form-control {
+    background-color: var(--paper-hi);
+}
+
+.neu-inset-light:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* T1 cue kept, but as a hairline rather than a glowing frame. */
+.neu-inset-light:has(#targetLang):not(:focus-within) {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: none;
+}
+
+/* Drop zone: a flat well; the dashed outline only appears on drag-over. */
+.file-upload {
+    background: var(--well);
+    border: 1.5px dashed transparent;
+}
+
+.file-upload:hover {
+    background: var(--well-hover);
+    border-color: transparent;
+}
+
+.file-upload.dragging {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+/* "Already translated" zone: no frame at all, it reads as a quiet row. */
+.file-upload.file-upload-secondary,
+.file-upload.file-upload-secondary:hover {
+    background: transparent;
+    border-color: transparent;
+}
+
+.file-upload.file-upload-secondary.dragging {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+/* Inner panels: wells instead of outlined boxes. */
+.preflight-panel,
+.progress-section,
+.log-container,
+.stat-card {
+    background: var(--well);
+    border-color: transparent;
+}
+
+.file-table {
+    background: transparent;
+}
+
+/* Section rules inside a card stay, but at the softest weight. */
+.card-header {
+    border-bottom-color: var(--rule-soft);
+}
+
+/* Messages: same flat treatment. Info is neutral; success and error keep
+   their tint so the state still reads at a glance, without the frame. */
+.message.info {
+    background: var(--well);
+    color: var(--ink);
+}
+
+.message.info,
+.message.success,
+.message.error {
+    border-color: transparent;
+}
+
+html.dark .message.info {
+    background: var(--well);
+    color: var(--ink);
+}
+
+html.dark .message.info,
+html.dark .message.success,
+html.dark .message.error {
+    border-color: transparent;
+}
+
+/* Hairline ring that holds a well without drawing a frame. */
+.neu-inset-light:not(:focus-within),
+.file-upload:not(.file-upload-secondary):not(.dragging),
+.preflight-panel,
+.progress-section,
+.log-container,
+.stat-card,
+.message.info {
+    box-shadow: var(--well-ring);
+}
+
+/* ----------------------------------------
+   Lab paper theme: brick red
+
+   One terracotta red for every destructive or alarming surface, warm
+   enough to sit on paper next to the ink and cobalt. Destructive buttons
+   are filled with white text, like the other solid buttons.
+   ---------------------------------------- */
+
+:root {
+    --danger-light: #b24a2c;
+    --danger-light-hover: #963b21;
+    --danger-light-border: #b24a2c;
+    --danger-light-bg: rgba(178, 74, 44, 0.11);
+    --danger-light-text: #963b21;
+}
+
+html.dark {
+    --danger-light: #c4583a;
+    --danger-light-hover: #d46a4b;
+    --danger-light-border: #c4583a;
+    --danger-light-bg: rgba(196, 88, 58, 0.18);
+    --danger-light-text: #eba08a;
+}
+
+.btn-danger {
+    background: var(--danger-light);
+    color: #fffdf7;
+    border: 1px solid var(--danger-light);
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: var(--danger-light-hover);
+    border-color: var(--danger-light-hover);
+}
+
+.btn-danger:disabled {
+    background: color-mix(in srgb, var(--danger-light) 40%, var(--paper));
+    border-color: transparent;
+    color: #fffdf7;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+/* ----------------------------------------
+   Lab paper theme: refine drop zone affordance
+
+   The secondary "already translated" zone needs a visible drop cue
+   without competing with the main drop zone: a light dashed outline, a
+   small round icon before the title, and a fill plus accent outline
+   on hover and drag-over.
+   ---------------------------------------- */
+
+.file-upload.file-upload-secondary {
+    border: 1.5px dashed rgba(127, 120, 105, 0.6);
+    background: transparent;
+    box-shadow: none;
+}
+
+.file-upload.file-upload-secondary:hover {
+    background: var(--well);
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.file-upload.file-upload-secondary.dragging {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+.file-upload-secondary .upload-icon {
+    display: inline-flex;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin: 0;
+    background: var(--well-strong);
+    border-radius: 50% !important;
+}
+
+.file-upload-secondary .upload-icon .material-symbols-outlined {
+    font-size: 1rem;
+    color: var(--ink-2);
+}
+
+.file-upload-secondary h4 {
+    color: var(--ink);
+}
+
+/* ----------------------------------------
+   Lab paper theme: frameless layout
+
+   Default look, active while <html data-layout="flat"> (set in the
+   template). The big cards lose their
+   frame, fill and shadow; each section starts on a full-width hairline
+   rule instead, and the content aligns with the header. Inner wells,
+   dialogs and the sticky header are unchanged. Remove the attribute
+   from the template to go back to framed cards.
+   ---------------------------------------- */
+
+html[data-layout="flat"] .main-card {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+    border-top: 1px solid var(--rule);
+    box-shadow: none;
+    overflow: visible;
+    margin-bottom: calc(1.25rem * var(--ui-density-y));
+}
+
+/* The first section sits right under the header rule: no double line. */
+html[data-layout="flat"] [id^="tab-"] > .main-card:first-child {
+    border-top: 0;
+}
+
+/* Square corners: a rounded box with only a top border bends the rule's
+   ends downwards. Declared in the shape layer, whose !important outranks
+   any unlayered rule. */
+@layer square-ui {
+    html[data-layout="flat"] .main-card {
+        border-radius: 0 !important;
+    }
+}
+
+html[data-layout="flat"] .card-header,
+html[data-layout="flat"] .card-body {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+}
+
+html[data-layout="flat"] .card-header {
+    border-bottom: 0;
+    padding-bottom: 0.25rem;
+}
+
+/* Drop zones stay framed in the flat layout: a frosted, softly shadowed
+   panel is the clearest "put something here" cue on an open page. */
+html[data-layout="flat"] {
+    --drop-shadow:
+        0 0 0 1px rgba(29, 27, 22, 0.07),
+        0 1px 0 rgba(255, 255, 255, 0.75) inset,
+        0 14px 28px -18px rgba(40, 28, 10, 0.45),
+        0 2px 6px -3px rgba(40, 28, 10, 0.16);
+}
+
+html[data-layout="flat"].dark {
+    --drop-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.35),
+        0 1px 0 rgba(255, 255, 255, 0.05) inset,
+        0 14px 28px -18px rgba(0, 0, 0, 0.7),
+        0 2px 6px -3px rgba(0, 0, 0, 0.35);
+}
+
+html[data-layout="flat"] .file-upload:not(.file-upload-secondary) {
+    background: var(--frost-bg);
+    border: 1.5px solid var(--frost-edge);
+    box-shadow: var(--drop-shadow);
+}
+
+html[data-layout="flat"] .file-upload:not(.file-upload-secondary):hover {
+    background: var(--paper-hi);
+}
+
+html[data-layout="flat"] .file-upload.file-upload-secondary {
+    background: color-mix(in srgb, var(--paper-hi) 55%, transparent);
+    box-shadow: 0 10px 22px -18px rgba(40, 28, 10, 0.4);
+}
+
+html[data-layout="flat"] .file-upload.dragging {
+    background: var(--accent-soft);
+    border: 1.5px dashed var(--accent);
+}
+
+/* The progress / resumable-jobs wrapper is a box around boxes; on the open
+   page it is redundant, so only the cards inside it keep a well. */
+html[data-layout="flat"] .progress-section {
+    background: transparent;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* ----------------------------------------
+   Lab paper theme: page scrollbar
+
+   Scrollbars stay hidden app-wide (see the `*` reset), except for the
+   page itself, which gets a thin ink thumb on a transparent rail.
+   scrollbar-width / scrollbar-color cover Firefox and Chromium 121+
+   (where they take precedence over ::-webkit-scrollbar); the WebKit
+   pseudo-elements cover Safari and older Chromium.
+   ---------------------------------------- */
+
+:root {
+    --scroll-thumb: rgba(29, 27, 22, 0.26);
+    --scroll-thumb-hover: rgba(29, 27, 22, 0.45);
+}
+
+html.dark {
+    --scroll-thumb: rgba(241, 234, 220, 0.22);
+    --scroll-thumb-hover: rgba(241, 234, 220, 0.4);
+}
+
+html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+html::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+html::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+    background-clip: padding-box;
+}
+
+/* ----------------------------------------
+   Lab paper theme: API key status
+
+   A quiet hairline tag next to the "API key" kicker: a small status dot
+   and the state in the same monospace caps as the label. Colour lives in
+   the dot only, so the tag reads as information, not as an alert.
+   ---------------------------------------- */
+
+:root {
+    --ok: var(--success-light);
+    --warn: #b7791f;
+}
+
+html.dark {
+    --ok: var(--success-light);
+    --warn: #e0a447;
+}
+
+.key-status,
+.key-status.configured,
+.key-status.not-configured {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.55rem 0.1rem 0.45rem;
+    background: transparent;
+    border: 1px solid var(--rule);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    vertical-align: middle;
+}
+
+.key-status:empty {
+    display: none;
+}
+
+.key-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    background: var(--ink-3);
+    border-radius: 50% !important;
+}
+
+.key-status.configured::before {
+    background: var(--ok);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+.key-status.not-configured::before {
+    background: var(--warn);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 18%, transparent);
+}
+
+/* ----------------------------------------
+   Lab paper theme: success colour
+
+   Bright green is retired. Success and "done" feedback (post-action
+   messages, log ticks, completion lines) wear a petrol teal instead,
+   distinct from the cobalt action accent and calm on paper.
+   ---------------------------------------- */
+
+:root {
+    --success-light: #0d7d8a;
+    --success-light-bg: rgba(13, 125, 138, 0.1);
+    --success-ink: #0b5f69;
+}
+
+html.dark {
+    --success-light: #3fb3c0;
+    --success-light-bg: rgba(63, 179, 192, 0.15);
+    --success-ink: #8fd6de;
+}
+
+.message.success,
+html.dark .message.success {
+    background: var(--success-light-bg);
+    border-color: transparent;
+    color: var(--success-ink);
+}
+
+/* Error messages use the same brick red as destructive buttons. */
+.message.error,
+html.dark .message.error {
+    background: var(--danger-light-bg);
+    border-color: transparent;
+    color: var(--danger-light-text);
+}
+
+/* Style extraction progress panel (extract-from-books modal): a spinner
+   header with elapsed time, an eased gauge, the step list, and provider
+   log lines (retries, rate-limit waits). */
+.style-extract-progress {
+    margin-top: 15px;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-light);
+    background: rgba(79, 70, 229, 0.04);
+}
+.style-extract-progress-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+.style-extract-progress-head .inline-spinner {
+    margin-left: 0;
+    flex-shrink: 0;
+}
+.style-extract-progress-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.style-extract-progress-elapsed {
+    color: var(--text-muted-light);
+    font-size: 0.85rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.style-extract-gauge {
+    position: relative;
+    height: 8px;
+    margin: 0.7rem 0 0.8rem;
+    background: var(--border-light);
+    overflow: hidden;
+}
+.style-extract-gauge-fill {
+    position: relative;
+    height: 100%;
+    width: 0;
+    background: #4f46e5;
+    transition: width 0.5s ease-out;
+    overflow: hidden;
+}
+/* Moving sheen so the bar still reads as "alive" while the model thinks. */
+.style-extract-gauge-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    transform: translateX(-100%);
+    animation: style-extract-sheen 1.6s ease-in-out infinite;
+}
+@keyframes style-extract-sheen {
+    to { transform: translateX(100%); }
+}
+.style-extract-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.88rem;
+}
+.style-extract-step {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.25rem 0;
+}
+.style-extract-step-icon {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    line-height: 1;
+}
+.style-extract-step.is-pending .style-extract-step-icon {
+    border: 2px solid var(--border-light);
+    border-radius: 50%;
+}
+.style-extract-step.is-done .style-extract-step-icon {
+    color: #16a34a;
+    font-weight: 700;
+}
+.style-extract-step.is-pending .style-extract-step-title {
+    color: var(--text-muted-light);
+}
+.style-extract-step.is-active .style-extract-step-title {
+    font-weight: 600;
+}
+.style-extract-step-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.style-extract-step-detail {
+    color: var(--text-muted-light);
+    font-size: 0.8rem;
+    margin-top: 0.1rem;
+}
+.style-extract-log {
+    margin: 0.6rem 0 0;
+    padding: 0.5rem 0.7rem;
+    list-style: none;
+    font-size: 0.8rem;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+html.dark .style-extract-progress {
+    background: rgba(129, 140, 248, 0.06);
+}
+html.dark .style-extract-gauge-fill {
+    background: #818cf8;
+}
+html.dark .style-extract-step.is-done .style-extract-step-icon {
+    color: #4ade80;
+}
+html.dark .style-extract-log {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+}
+@media (prefers-reduced-motion: reduce) {
+    .style-extract-gauge-fill { transition: none; }
+    .style-extract-gauge-fill::after { animation: none; display: none; }
+}
+
+/* Label above each assembled-prompt preview in the extract modal. */
+.style-preview-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.85rem;
+}
+.style-preview-label span {
+    color: var(--text-muted-light);
+    font-size: 0.8rem;
+}
