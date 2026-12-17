@@ -14,6 +14,7 @@ Jane Street（23/14 页）三本书的实际运行；未达标即不得进入下
 | 漏译回填 | `fill_gaps.py` 剩余失败 0（或逐条说明） | 其输出 `N blocks filled, 0 failed` |
 | 碎片修复 | `fix_fragments.py` 幂等（再跑 0 removed） | 输出 `fragment prefixes removed: 0` |
 | 库表 | `glossary/glossary.json` 存在；`glossary/style.yaml` 存在（或明确 none） | 文件存在 + 非空（≥1 条术语或明确 none） |
+| 标题/公式邻域 | 无“上一段尾句并入下一标题”；`<math>` 内无中文汉字/中文标点；`informalEquation` 无扁平公式纯文本残留；无整章双语包裹 | `skills/book-review/scripts/audit_structure_contamination.py --epub <epub> --strict` → H1/H2/F1/F2/W1 0（或逐条 OPEN+证据） |
 
 ## 阶段 2 — 审校（review）
 
@@ -24,7 +25,7 @@ Jane Street（23/14 页）三本书的实际运行；未达标即不得进入下
 | 术语漂移 | `term_drift` 逐条表态：改词表 / 确认可接受并记录 |
 | 高置信问题 | high-confidence issues 全部分类处理（修复 / 明确否决并写理由） |
 | 修复链 | `--fix-terms`、`fix_toc_labels.py`、`audit_fixes.py`、`apply_sentence_fixes.py` 的结果落盘；修复后再 review 抽样 ≥ 10% 无新 high |
-| 专项审计 | 只读 lane 报告（目录/图/代码/表格/未翻译/白字）落盘 `work/<slug>/audit/`，每条 finding 带证据与 P1/P2/P3 |
+| 专项审计 | 只读 lane 报告（目录/图/代码/表格/未翻译/白字/**标题-公式邻域**）落盘 `work/<slug>/audit/`，每条 finding 带证据与 P1/P2/P3；`audit_structure_contamination.py` 的 H1/H2/F1/F2/W1 未清零不得进入重排 |
 
 ## 阶段 3 — 重排（relayout，latex-relayout skill）
 

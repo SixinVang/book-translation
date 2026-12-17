@@ -151,6 +151,30 @@ DEEPSEEK_DISABLE_THINKING=false "$BOOK_PY" translate.py \
 通过标准（详见 `conventions/QUALITY_GATES.md` 阶段 1）：`problems 0`（XML 可解析、`<pre>` 逐字出现、
 表行数不减、无残留哨兵）；`low-CJK files` 中每一行都要有人处理或记录 OPEN。
 
+### 8.1 标题/公式邻域污染门禁（必须，翻译后立即跑）
+
+翻译引擎的 chunk/段落边界会在两个地方破坏结构，必须在 refine 阶段发现并修复（不能拖到 relayout）：
+1. **上一段尾句粘进下一个标题**：译文侧 `<h1>–<h6>` 出现句号/残句/超长（如
+   `…求出最优解。2.3 Black-Litterman …`、`起的累计奖励。8.3 …`）；源侧标题干净。
+2. **公式邻域污染**：MathML `<math>` 内被注入中文（汉字/中文标点/中文 `<mtext>`）；译文侧
+   `informalEquation` 旁残留扁平化公式纯文本（`w=Σ-11RΠ-11Rp,` 之类）；公式编号被变成正文段落；
+   公式前后句子被截断/错位。
+3. **整章双语包裹**：body 直接是一个 `div.bilingual-original` + 一个 `div.bilingual-translation`，
+   内部只有一个大 `<section>`（c004/c007/c010 这类）；必须在 refine/review 修复或在 relayout 前
+   按小节拆对，否则适配器只会生成极少内容。
+
+检查命令（只读报告）：
+
+```bash
+"$BOOK_PY" "$REPO/skills/book-review/scripts/audit_structure_contamination.py" \
+  --epub "$BOOK_ZH_EPUB" --out "$BOOK_ROOT/audit/structure_contamination.md" \
+  --json "$BOOK_ROOT/audit/structure_contamination.json" --strict
+```
+
+门禁：`H1/H2/F1/F2/W1` 必须逐条修复或记录 OPEN+证据后才能 `set-stage refine done`；修复脚本要
+机械、幂等、留日志（在 EPUB 层改标题边界/清除 MathML 中文/去扁平文本/处理整章包裹），不得手工改
+生成器产物。
+
 ## 阶段输出（交给 book-review / latex-relayout）
 
 - `work/<slug>/src/book.zh-bilingual.restored.epub`（或 `...filled.epub`）：**双语 EPUB 契约**。

@@ -99,7 +99,12 @@ cd "$REPO/engine/TranslateBooksWithLLMs"
 
 按维度各派一个**只读** subagent（或按需拆成多 lane，64 并发以内；跨书总 subagent ≤128，经
 `conventions/RUNTIME_RULES.md` 预算）：
-`toc / figures / code / tables / untranslated / white-text`（`white-text` 用 `scan_white_text.py` 扫 PDF）。
+`toc / figures / code / tables / untranslated / white-text / headings-formulas`
+（`white-text` 用 `scan_white_text.py` 扫 PDF；`headings-formulas` 用
+`skills/book-review/scripts/audit_structure_contamination.py --epub <final.epub> --strict`，检查
+标题被上一段尾句污染、MathML 中文泄漏、informalEquation 扁平公式文本、整章双语包裹、重复 id）。
+`headings-formulas` 是**必跑 lane**：`H1/H2/F1/F2/W1` 必须全部有处置结论（修复/否决+证据），
+否则不得进入 relayout。
 
 - brief 模板：`templates/AUDIT_BRIEF.md`（只读；每条发现必须带证据：unit 文件+行 / EPUB 文件+引文 /
   PDF 页码+引文；按 P1 读者可见损坏 / P2 内容或版式错误 / P3 外观分级；**先写报告再继续测量**，

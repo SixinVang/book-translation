@@ -149,8 +149,12 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
 按 `skills/book-review/SKILL.md`：
 1. 主 agent 在 rex pane 跑 `review_translation.py`（`--bilingual-epub`；`REVIEW_CONCURRENCY_DEEPSEEK=$N`；
    `--out work/<slug>/out/review`）；期间每 ≤30s 查日志/调用数，更新 `--done/--total --unit passage`。
-2. 派只读 **verifier/审计** subagents 跑专项 lane（`toc / figures / code / tables / untranslated / white-text`，
+2. 派只读 **verifier/审计** subagents 跑专项 lane（`toc / figures / code / tables / untranslated / white-text / headings-formulas`，
    用 `templates/AUDIT_BRIEF.md`）；每 lane 一个 subagent，先写报告再继续；记录 run_id。
+   其中 **headings-formulas** 必跑：运行
+   `skills/book-review/scripts/audit_structure_contamination.py --epub <final.epub> --strict`，检查
+   标题被上一段尾句污染、MathML 中文泄漏、informalEquation 扁平公式文本、整章双语包裹（c004/c007/c010
+   类）；P1/P2 未处置不得进入 relayout。
 3. 主 agent 按 issues 消费链修复（term_locator → `--fix-terms literal` → fix_toc_labels → audit_fixes →
    `--fix-terms smart` → apply_sentence_fixes），每次产出新 EPUB 文件名（不改 restored 原件）。
 4. 复核：抽样重跑 review（≥10%，或 `--limit 10`），确认无新 high；`term_drift` 逐条表态。

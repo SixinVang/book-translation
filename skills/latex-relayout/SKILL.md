@@ -101,6 +101,16 @@ for idx, name in [(3, "Regular"), (7, "Medium"), (11, "Semibold")]:
 copies it into `tex/preamble_resolved.tex`: `FONTDIR/` (→ `../fonts/`) and
 `LMDIR/` (→ `$(kpsewhich lmroman10-regular.otf | xargs dirname)`).
 
+## Phase 0.5 — source contamination preflight (mandatory)
+
+Before generating any draft, run:
+`"$BOOK_PY" "$REPO/skills/book-review/scripts/audit_structure_contamination.py" --epub "$BOOK_EPUB" --strict`
+It must report `H1/H2/F1/F2/W1 = 0` (or every finding accepted as OPEN with evidence). In particular:
+no heading may contain a previous paragraph tail; no `<math>` may contain CJK; no flattened formula
+text beside `informalEquation`; no whole-chapter `bilingual-original`+`bilingual-translation` wrapper
+(c004/c007/c010 pattern). Fix at the EPUB/refine layer before relayout — never let contaminated
+headings or broken whole-chapter wrappers into the LaTeX draft.
+
 ## Phase 1 — style specimen (one iteration loop with the user)
 
 Follow `STYLE_GUIDE.md` in full. In one paragraph: `ctexbook` 11 pt A4, 2.2 cm
