@@ -10,8 +10,8 @@ book-translation/
 ├── outputs/<slug>/          # 可交付成品（见下）
 ├── work/<slug>/             # 每本书的工作目录（长期保留；可续跑）
 ├── engine/TranslateBooksWithLLMs/   # 引擎快照（.venv 在此，.env 在此）
-├── skills/                  # 7 个 skill（见 README）
-├── bin/                     # bt.py / book-tmp.sh / bt-budget.sh
+├── skills/<skill>/          # 11 个 skill：根 SKILL.md 只做格式路由，流程在 epub/SKILL.md 与 pdf/SKILL.md
+├── bin/                     # bt.py / bt-route.py / bt-lock.py / book-tmp.sh / bt-budget.sh
 ├── conventions/             # 本目录
 ├── fonts/                   # PingFang SC / Kaiti SC TTF
 ├── licenses/                # AGPL-3.0 等归属
@@ -22,6 +22,8 @@ book-translation/
 ## 一、inputs/
 
 - 用户直接把书文件放在 `inputs/` 下（不要放子目录）。
+- **格式路由**见 `conventions/FORMAT_ROUTING.md`（`bin/bt-route.py` 判定）：`epub` 端到端已实现；
+  `pdf` 仅建立预留路由（`reserved-pdf`，未实现），其它格式 `unsupported`。每个 skill 先路由再执行。
 - `pre-translation` 为每本尚无 YAML 的书生成 `inputs/<bookfile>.yaml`（同目录、同文件名 + `.yaml`）：
   - `requirements:` 流水线契约（`target_language`、`outputs`、`stages`、`models`）。
   - `preferences:` 自动填写的偏好（`domain`、`register`、`style_preset`、`glossary`、`max_tokens_per_chunk`、`parallel`、`toc_depth`、`relayout_style`）。
@@ -35,7 +37,6 @@ book-translation/
 work/<slug>/
 ├── book.json            # slug、book、book_path、yaml_path、sha256、size、created
 ├── state.json           # 状态机：stages / subagents / issues / needs_user / eta
-├── book/                # 输入副本？否：输入副本在 src/book.src.<ext>
 ├── src/                 # 输入副本 book.src.<ext>；精翻中间 EPUB（protected/flat/zh-bilingual/restored/filled）；code map；latex-relayout 脚本副本
 ├── glossary/            # glossary.json（词表）、style.yaml（风格预设）
 ├── tex/  tex-zh/        # 双语 LaTeX 工程 / 中文单语版
@@ -54,6 +55,7 @@ work/<slug>/
   - `book.zh-bilingual.epub`（引擎输出）
   - `book.zh-bilingual.restored.epub`（restore 后）
   - `book.zh-bilingual.filled.epub`（fill_gaps 后）
+  - `book.zh-bilingual.reviewed.epub`、`book.zh-bilingual.repaired.epub`（review 阶段中间产物）
   - `codemap.json`
 
 ## 三、state.json

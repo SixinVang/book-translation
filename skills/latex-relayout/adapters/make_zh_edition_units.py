@@ -15,8 +15,8 @@ second generator:
   * `enblock` (an English-only paragraph) is redefined to typeset nothing.
 
 Usage:
-    python src/make_zh_edition.py            # write tex-zh/ and build once
-    python src/make_zh_edition.py --no-build
+    python3 skills/latex-relayout/adapters/make_zh_edition_units.py            # write tex-zh/ and build once
+    python3 skills/latex-relayout/adapters/make_zh_edition_units.py --no-build
 """
 from __future__ import annotations
 

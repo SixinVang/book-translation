@@ -13,6 +13,9 @@ description: >-
 
 # prepare-env
 
+> 格式路由：本 skill 是纯环境检查，**不适用**格式路由（无 `epub/`、`pdf/` 子目录；
+> 见 `conventions/FORMAT_ROUTING.md` §0）。
+
 检查 `book-translation/` 的运行环境是否满足所有业务 skill 的需求。**只读检查直接跑；凡是会改变本机状态的
 修复命令（安装/删除/复制/写入）都先列给用户、逐条征求许可后才执行**。其余 skill 的普通命令不需要逐条
 征求意见（仅 `rm` 等危险命令需确认）。
@@ -27,7 +30,7 @@ description: >-
 - **其余依赖**：优先用当前操作系统的包管理器（macOS 用 **brew**；若没有 brew，提醒用户手动安装
   Homebrew https://brew.sh 或自行安装依赖）。缺失的 TeX 宏包只提示用户自己 `sudo tlmgr install ...`。
 - **征求许可**：只读检查脚本 `check_env.py` 直接运行，无需许可；凡是在本机安装/删除/修改的命令
-  （`uv venv`、`uv pip install`、`brew install`、复制 `.env`、字体抽取、`mkdir`、`rm`、`tlmgr install`
+  （`uv venv`、`uv pip install`、`brew install`、复制 `.env`、字体抽取、系统目录 `mkdir`、`rm`、`tlmgr install`
   等）必须先征求用户许可。其余 skill 的普通命令无需逐条征求意见，只有 `rm` 等危险命令需先确认。
 
 ## 何时使用
@@ -45,7 +48,7 @@ description: >-
    # 机器可读： python3 skills/prepare-env/scripts/check_env.py --json
    ```
 
-2. 若输出 `ALL OK`：报告"环境已满足所有业务 skill 需求"，返回。
+2. 若输出 `ALL OK`（可含 `WARN (optional)` 行，optional 不阻塞）：报告"环境已满足所有业务 skill 需求"，返回。
 3. 若有 required 检查失败：把失败项按下面格式列给用户（不要贴 `.env` 的值）：
 
    | 检查项 | 现状 | 建议动作（需你许可） |
@@ -64,8 +67,9 @@ description: >-
    - 可能超过 30 秒的命令（`uv venv`、`uv pip install`、`brew install`）按
      `conventions/RUNTIME_RULES.md` 在 rex pane 运行，`sleep ≤ 30s`；
    - 执行完重新运行只读的 `check_env.py`，报告前后差异与仍缺项；
-   - 用户拒绝执行 → 记录为阻塞项（orchestrator 用 `bin/bt.py need-user <slug> --text "..."`），返回失败状态。
-5. optional 项（`rex`、`git`、`brew`、python3 版本提示）失败只提示，不阻塞。
+   - 用户拒绝执行 → 记录为阻塞项（若该书已有 `work/<slug>/state.json`，orchestrator 用
+     `bin/bt.py need-user <slug> --text "..."`；若尚无任何 state，直接在回复/progress 中报告并结束本轮），返回失败状态。
+5. optional 项（`rex`、`git`、`brew`）失败只提示，不阻塞；`python3` 是 **required**（缺则失败）。
 
 ## 检查覆盖
 

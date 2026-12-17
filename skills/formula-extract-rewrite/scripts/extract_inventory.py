@@ -144,7 +144,8 @@ def main() -> int:
         base = Path(src_name).name
         if not base or Path(base).suffix.lower() not in IMG_EXT:
             return
-        key = base
+        sha = hashlib.sha256(data).hexdigest() if data else ""
+        key = f"sha:{sha}" if sha else base
         if key not in entries:
             w, h = img_size(data) if data else (0, 0)
             if data:
@@ -153,7 +154,7 @@ def main() -> int:
                 "id": base,
                 "image": base,
                 "image_path": f"images/{base}",
-                "sha256": hashlib.sha256(data).hexdigest() if data else "",
+                "sha256": sha,
                 "width": w,
                 "height": h,
                 "kind_hint": hint,
@@ -208,7 +209,7 @@ def main() -> int:
             }, hint)
 
     # stable order
-    ordered = [entries[k] for k in sorted(entries)]
+    ordered = sorted(entries.values(), key=lambda e: e["image"])
     (math / "inventory.json").write_text(
         json.dumps({"count": len(ordered), "entries": ordered}, indent=1, ensure_ascii=False),
         encoding="utf-8")

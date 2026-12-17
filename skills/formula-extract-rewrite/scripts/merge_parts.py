@@ -64,6 +64,7 @@ def main() -> int:
                 conflicts.append((k, merged[k].get("tex"), v.get("tex"), Path(pf).name))
             merged[k] = v
 
+    inlimg_left = [k for k, v in merged.items() if "\\inlimg" in ((v.get("tex") or ""))]
     missing = sorted(set(inv) - set(merged))
     invalid_kind = []
     missing_notes = []
@@ -81,7 +82,8 @@ def main() -> int:
         kinds[v.get("kind", "?")] = kinds.get(v.get("kind", "?"), 0) + 1
     print(f"parts: {len(part_files)}  inventory: {len(inv)}  merged: {len(merged)}")
     print(f"missing: {len(missing)}  conflicts: {len(conflicts)}  unknown: {len(unknown)}  "
-          f"invalid_kind: {len(invalid_kind)}  missing_notes: {len(missing_notes)}")
+          f"invalid_kind: {len(invalid_kind)}  missing_notes: {len(missing_notes)}  "
+          f"inlimg_left: {len(inlimg_left)}")
     print(f"kinds: {kinds}")
     for x in conflicts[:10]:
         print("  conflict", x)
@@ -92,7 +94,7 @@ def main() -> int:
     for x in missing_notes[:10]:
         print("  missing notes", x)
     print(f"wrote {out}")
-    if args.strict and (missing or conflicts or unknown or invalid_kind or missing_notes):
+    if args.strict and (missing or conflicts or unknown or invalid_kind or missing_notes or inlimg_left):
         return 1
     return 0
 

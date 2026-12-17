@@ -29,7 +29,7 @@ export BOOK_PY=<repo>/engine/TranslateBooksWithLLMs/.venv/bin/python
 用法：
 
 - `skills/latex-relayout/scripts/*` 复制到 `$BOOK_ROOT/src/`（`gate.sh` 等按 `$ROOT/src/` 找它们）；
-  **adapter 不复制，直接从 skill 目录运行**（它们只读 `BOOK_ROOT`/`BOOK_EPUB` 环境变量）：
+  **adapter 中 `epub2tex.py` 必须与 `scripts/*` 一起复制到 `$BOOK_ROOT/src/`（`make_slices.py` 会 import 它），`docbook2tex.py`/`md2tex.py` 不复制，直接从 skill 目录运行**（它们只读 `BOOK_ROOT`/`BOOK_EPUB` 环境变量）：
 
 ```bash
 export BOOK_SKILL_DIR="$REPO/skills/latex-relayout"

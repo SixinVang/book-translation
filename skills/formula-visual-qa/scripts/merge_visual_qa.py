@@ -49,6 +49,7 @@ def main() -> int:
     missing = [i for i in ids if i not in results]
     counts = {"ok": 0, "fix": 0, "open": 0}
     issues = []
+    schema_warnings = []
     for cid in ids:
         v = results.get(cid)
         if not v:
@@ -58,6 +59,9 @@ def main() -> int:
             verdict = "open"
         counts[verdict] += 1
         if verdict != "ok":
+            for field in ("issues", "evidence", "suggested_fix"):
+                if not v.get(field):
+                    schema_warnings.append((cid, verdict, field))
             c = by_id[cid]
             issues.append({
                 "id": cid,
@@ -74,6 +78,7 @@ def main() -> int:
 
     (vdir / "issues.json").write_text(
         json.dumps({"total": len(ids), "missing": missing, "counts": counts,
+                    "schema_warnings": [list(x) for x in schema_warnings],
                     "issues": issues}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
 
@@ -88,6 +93,10 @@ def main() -> int:
             c = by_id[cid]
             lines.append(f"- {cid}: `{c.get('rel_file')}:{c.get('start_line')}-{c.get('end_line')}`")
         lines.append("")
+    if schema_warnings:
+        lines += ["## Schema warnings (fix/open missing required fields)", ""]
+        lines += [f"- {cid} ({verdict}): missing `{field}`" for cid, verdict, field in schema_warnings[:200]]
+        lines += [""]
     if issues:
         lines += ["## Findings", "",
                   "| id | verdict | severity | source | page | issue | suggested fix |",

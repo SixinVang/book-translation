@@ -16,8 +16,8 @@ text that is provably a fragment), so they belong in code rather than in a
 prompt or a hand edit.
 
 Usage:
-    python src/fix_fragments.py [EPUB]     # default: src/lustre_manual.zh-v2.restored.epub
-    python src/fix_fragments.py --dry-run  # report counts, write nothing
+    python3 skills/book-refine/scripts/fix_fragments.py [EPUB]     # default: src/lustre_manual.zh-v2.restored.epub
+    python3 skills/book-refine/scripts/fix_fragments.py --dry-run  # report counts, write nothing
 """
 from __future__ import annotations
 
@@ -29,7 +29,17 @@ from pathlib import Path
 
 import os
 
-ROOT = Path(os.environ.get("BOOK_ROOT", str(Path(__file__).resolve().parent.parent)))
+def _book_root() -> Path:
+    env = os.environ.get("BOOK_ROOT")
+    if env:
+        return Path(env)
+    cwd = Path.cwd()
+    if (cwd / "src").is_dir():
+        return cwd
+    sys.exit("BOOK_ROOT is not set (export BOOK_ROOT=work/<slug>, or run from the book workspace)")
+
+
+ROOT = _book_root()
 EPUB = Path(os.environ.get("BOOK_ZH_EPUB", str(ROOT / "src" / "book.zh-bilingual.restored.epub")))
 
 # ``<div class="bilingual-translation" ...><p class="title"><strong>所示。图 1.5. …``

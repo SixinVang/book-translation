@@ -16,8 +16,8 @@ non-greedy regex: `<code class="literal"><em class="replaceable"><code>addr
 </code></em></code>` must lose all of its inner markup in one sentinel.
 
 Usage:
-    python src/prep.py            # -> src/lustre_manual.protected.epub + codemap.json
-    python src/prep.py --check    # prep + restore a fresh copy, assert round-trip
+    python3 skills/book-refine/scripts/prep.py            # -> src/lustre_manual.protected.epub + codemap.json
+    python3 skills/book-refine/scripts/prep.py --check    # prep + restore a fresh copy, assert round-trip
 """
 
 from __future__ import annotations
@@ -31,7 +31,17 @@ from pathlib import Path
 
 import os
 
-WORK = Path(os.environ.get("BOOK_ROOT", str(Path(__file__).resolve().parent.parent)))
+def _book_root() -> Path:
+    env = os.environ.get("BOOK_ROOT")
+    if env:
+        return Path(env)
+    cwd = Path.cwd()
+    if (cwd / "src").is_dir():
+        return cwd
+    sys.exit("BOOK_ROOT is not set (export BOOK_ROOT=work/<slug>, or run from the book workspace)")
+
+
+WORK = _book_root()
 SRC_EPUB = Path(os.environ.get("BOOK_SRC_EPUB", str(WORK / "src" / "book.src.epub")))
 OUT_EPUB = Path(os.environ.get("BOOK_PROTECTED_EPUB", str(WORK / "src" / "book.protected.epub")))
 CODEMAP = Path(os.environ.get("BOOK_CODEMAP", str(WORK / "src" / "codemap.json")))

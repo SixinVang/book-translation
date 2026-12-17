@@ -22,7 +22,9 @@ from pathlib import Path
 
 DISPLAY_RE = re.compile(
     r"\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}(.*?)\\end\{\1\}"
-    r"|\\\[(.*?)\\\]",
+    r"|\\\[(.*?)\\\]"
+    r"|\\begin\{center\}.*?\\end\{center\}"
+    r"|\\begin\{adjustbox\}.*?\\end\{adjustbox\}",
     re.S,
 )
 TAG_RE = re.compile(r"\\tag\*?\{([^{}]+)\}")
@@ -119,7 +121,10 @@ def in_list_context(text: str, pos: int) -> bool:
 
 def scan_candidates(tex_dir: Path, force_tags: set[str], include_all: bool) -> list[dict]:
     out = []
-    for p in sorted(tex_dir.glob("ch*/*.tex")):
+    files = [q for q in sorted(tex_dir.rglob("*.tex"))
+             if "tex.baseline" not in q.parts and q.name not in
+             {"preamble.tex", "preamble_resolved.tex", "book.tex", "sample.tex"}]
+    for p in files:
         text = p.read_text(encoding="utf-8")
         headings: list[tuple[int, str]] = []
         for hm in HEADING_RE.finditer(text):
@@ -274,8 +279,14 @@ def main() -> int:
         print(f"ERROR: tex dir not found: {tex_dir}", file=sys.stderr)
         return 2
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "tasks").mkdir(exist_ok=True)
-    (out_dir / "results").mkdir(exist_ok=True)
+    # clear stale per-run task/result files so old verdicts never attach to new candidate ids
+    for sub in ("tasks", "results"):
+        d = out_dir / sub
+        if d.is_dir():
+            for old in list(d.glob("task_*.json")) + list(d.glob("task_*.md")) + list(d.glob("result_*.json")):
+                old.unlink()
+        else:
+            d.mkdir(parents=True, exist_ok=True)
     pages_dir = out_dir / "pages"
     sheets_dir = out_dir / "batches"
 

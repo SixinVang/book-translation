@@ -10,7 +10,28 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 from pathlib import Path
+
+
+def load_inventory(path: Path) -> dict:
+    """Normalize inventory.json: new {entries:[{id,...}]} or legacy list from math_inventory.py."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    raw = doc.get("entries") if isinstance(doc, dict) else doc
+    inv = {}
+    for e in raw or []:
+        e = dict(e)
+        if "id" not in e:
+            img = e.get("image") or e.get("file") or ""
+            e["id"] = Path(img).name
+        if "image" not in e:
+            e["image"] = Path(e.get("file") or e["id"]).name
+        if "kind_hint" not in e:
+            e["kind_hint"] = e.get("kind") or "inline"
+        if "occurrences" not in e:
+            e["occurrences"] = e.get("contexts") or []
+        inv[e["id"]] = e
+    return inv
 
 
 def is_open_or_low(e: dict) -> bool:
@@ -26,8 +47,7 @@ def main() -> int:
     ap.add_argument("--filter", choices=["all", "open", "low"], default="all")
     args = ap.parse_args()
     math = Path(args.math_dir)
-    inv_doc = json.loads((math / "inventory.json").read_text(encoding="utf-8"))
-    inv = {e["id"]: e for e in inv_doc["entries"]}
+    inv = load_inventory(math / "inventory.json")
     map_path = math / "map.json"
     m = json.loads(map_path.read_text(encoding="utf-8")) if map_path.exists() else {}
 
@@ -57,6 +77,14 @@ def main() -> int:
     tasks_dir.mkdir(parents=True, exist_ok=True)
     for old in list(tasks_dir.glob("task_*.json")) + list(tasks_dir.glob("task_*.md")):
         old.unlink()
+    reviews_dir = math / "reviews"
+    reviews_dir.mkdir(parents=True, exist_ok=True)
+    stale = list(reviews_dir.glob("result_*.json"))
+    if stale:
+        prev = math / "reviews.prev"
+        prev.mkdir(parents=True, exist_ok=True)
+        for old in stale:
+            shutil.move(str(old), str(prev / old.name))
     bs = max(1, args.batch_size)
     batches = [entries[i:i + bs] for i in range(0, len(entries), bs)]
     index = []

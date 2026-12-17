@@ -6,7 +6,7 @@
 - `BOOK_SLUG`: `<slug>`
 - `BOOK_TMP`: `<BOOK_TMP>`
 - `BOOK_PY`: `<BOOK_PY>`
-- 任务文件：`$BOOK_ROOT/math/tasks/task_NNN.md`（同目录有 `task_NNN.json`、`sheets/sheet_NNN.png` 或 `images/`）
+- 任务文件：`$BOOK_ROOT/math/tasks/task_NNN.md`（同目录有 `task_NNN.json`；公式图片在 `$BOOK_ROOT/math/images/`，contact sheet 在 `$BOOK_ROOT/math/sheets/sheet_NNN.png`（与 tasks 同级））
 - 输出文件（**只允许写这一个文件**）：`$BOOK_ROOT/math/parts/part_NNN.json`
 
 ## 必读

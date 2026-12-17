@@ -7,10 +7,10 @@ Jane Street（23/14 页）三本书的实际运行；未达标即不得进入下
 
 | 门禁 | 标准 | 检查 |
 |---|---|---|
-| 代码保护往返 | prep+restore 与源 EPUB **字节一致** | `python3 src/prep.py --check` → `round-trip: identical` |
+| 代码保护往返 | prep+restore 与源 EPUB **字节一致** | `"$BOOK_PY" "$REPO/skills/book-refine/scripts/prep.py" --check` → `round-trip: identical` |
 | 翻译完成 | `N/N chunks, 0 failed`；`report.txt` 无 untranslated/approximate 警告 | 读 `book.zh-bilingual.report.txt` |
 | 哨兵还原 | `MISSING 0 sentinels` | `restore.py` 输出 |
-| 结构完整 | XML 可解析、`<pre>` 逐字出现（bilingual 2x）、表行数不减、无残留 `ZQCODE/ZQTERM`、译文侧 CJK 占比 ≥ 0.35 | `python3 src/verify.py` → `problems 0` |
+| 结构完整 | XML 可解析、`<pre>` 逐字出现（bilingual 2x）、表行数不减、无残留 `ZQCODE/ZQTERM`、译文侧 CJK 占比 ≥ 0.35 | `"$BOOK_PY" "$REPO/skills/book-refine/scripts/verify.py"` → `problems 0` |
 | 漏译回填 | `fill_gaps.py` 剩余失败 0（或逐条说明） | 其输出 `N blocks filled, 0 failed` |
 | 碎片修复 | `fix_fragments.py` 幂等（再跑 0 removed） | 输出 `fragment prefixes removed: 0` |
 | 库表 | `glossary/glossary.json` 存在；`glossary/style.yaml` 存在（或明确 none） | 文件存在 + 非空（≥1 条术语或明确 none） |
@@ -25,8 +25,8 @@ Jane Street（23/14 页）三本书的实际运行；未达标即不得进入下
 | 术语漂移 | `term_drift` 逐条表态：改词表 / 确认可接受并记录 |
 | 高置信问题 | high-confidence issues 全部分类处理（修复 / 明确否决并写理由） |
 | 修复链 | `--fix-terms`、`fix_toc_labels.py`、`audit_fixes.py`、`apply_sentence_fixes.py` 的结果落盘；修复后再 review 抽样 ≥ 10% 无新 high |
-| 专项审计 | 只读 lane 报告（目录/图/代码/表格/未翻译/白字/**标题-公式邻域**）落盘 `work/<slug>/audit/`，每条 finding 带证据与 P1/P2/P3；`audit_structure_contamination.py` 的 H1/H2/F1/F2/W1 未清零不得进入重排 |
-| 结构去污两阶段 | scan 一次列全案例+位置 → fix 写新 EPUB → 复扫 0 → 并行验证 subagents 报告 P1 全清；译文 CJK/公式/锚点守恒 | `repair_structure_contamination.py scan/fix`、`audit/verify_*.md`；`structure_rescan` 0 findings |
+| 专项审计 | 只读 lane 报告（目录/图/代码/表格/未翻译/白字/**标题-公式邻域**）落盘 `work/<slug>/audit/`，每条 finding 带证据与 P1/P2/P3；`audit_structure_contamination.py --strict` 的 P1/P2（H1/H2/F1/F2/W1/I1）未清零不得进入重排 |
+| 结构去污两阶段 | scan 一次列全案例+位置 → fix 写新 EPUB → 复扫 0 → 并行验证 subagents 报告 P1 全清；译文 CJK/公式/锚点守恒（工具：`repair_structure_contamination.py scan/fix`、`audit/verify_*.md`；`structure_rescan` 0 findings） |
 
 ## 阶段 3 — 重排（relayout，latex-relayout skill）
 

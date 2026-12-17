@@ -35,6 +35,7 @@ Sources of truth（按实际书名/文件名替换占位符，由 orchestrator �
 | `figures` | 图片是否有效、图注是否双语/丢失、图与题注是否跨页 |
 | `code` | 代码块是否逐字、是否断行错位/溢出、`<pre>` 数量对账 |
 | `tables` | 表格行列/表头/单元格溢出/双语格重复/缺行 |
+| `headings-formulas` (mandatory) | `audit_structure_contamination.py --epub <final.epub> --strict` (H1/H2/F1/F2/W1/I1) |
 | `untranslated` | 仍为源语言的段落/标题/表头/图注/版本标签（对照 EPUB 是否有译文） |
-| `white-text` | PDF 中不可见文字（`scan_white_text.py`），白字页逐页列页码 |
+| `white-text` | PDF 中不可见文字（`skills/latex-relayout/scripts/scan_white_text.py`），白字页逐页列页码 |
 | `layout` | 标题孤行、半空页、书签大纲、章节 include 数 |

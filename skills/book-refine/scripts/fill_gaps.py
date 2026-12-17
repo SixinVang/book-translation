@@ -11,8 +11,8 @@ restored afterwards, so `<code>`, `<em>` and links survive byte for byte. A bloc
 whose sentinels do not come back is reported and left untouched.
 
 Usage:
-    python src/fill_gaps.py --dry-run          # count and dump the work
-    python src/fill_gaps.py                    # translate and rewrite
+    python3 skills/book-refine/scripts/fill_gaps.py --dry-run          # count and dump the work
+    python3 skills/book-refine/scripts/fill_gaps.py                    # translate and rewrite
 """
 
 from __future__ import annotations
@@ -32,9 +32,21 @@ from dotenv import load_dotenv
 
 import os
 
-ROOT = Path(os.environ.get("BOOK_ROOT", str(Path(__file__).resolve().parent.parent)))
+def _book_root() -> Path:
+    env = os.environ.get("BOOK_ROOT")
+    if env:
+        return Path(env)
+    cwd = Path.cwd()
+    if (cwd / "src").is_dir():
+        return cwd
+    sys.exit("BOOK_ROOT is not set (export BOOK_ROOT=work/<slug>, or run from the book workspace)")
+
+
+ROOT = _book_root()
 WORK = ROOT
-EPUB = Path(os.environ.get("BOOK_INPUT_EPUB", str(WORK / "src" / "book.zh-bilingual.restored.epub")))
+EPUB = Path(os.environ.get("BOOK_INPUT_EPUB")
+            or os.environ.get("BOOK_ZH_EPUB")
+            or str(WORK / "src" / "book.zh-bilingual.restored.epub"))
 OUT = Path(os.environ.get("BOOK_FILLED_EPUB", str(WORK / "src" / "book.zh-bilingual.filled.epub")))
 GLOSSARY = Path(os.environ.get("BOOK_GLOSSARY", str(WORK / "glossary" / "glossary.json")))
 STYLE = Path(os.environ.get("BOOK_STYLE", str(WORK / "glossary" / "style.yaml")))
@@ -267,7 +279,7 @@ async def run(limit: int, concurrency: int, model: str) -> int:
         return 0
     if ENV_DRY:
         for j in jobs[:5]:
-            print(j["file"], j["index"], repr(j["html"][:120]))
+            print(j["file"], j.get("index", "-"), repr(j["html"][:120]))
         return 0
     system, style = SYSTEM, style_block()
     sem = asyncio.Semaphore(concurrency)

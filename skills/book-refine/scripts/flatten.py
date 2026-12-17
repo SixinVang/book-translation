@@ -19,8 +19,8 @@ The generator renders `versionstamp` as a compact `\versionstamp{zh}{en}` marker
 so no tcolorbox spans pages any more (that box was also the cause of the two
 white-text pages).
 
-Usage: python src/flatten.py            # -> src/lustre_manual.flat.epub
-       python src/flatten.py --check    # structure invariants afterwards
+Usage: python3 skills/book-refine/scripts/flatten.py            # -> src/lustre_manual.flat.epub
+       python3 skills/book-refine/scripts/flatten.py --check    # structure invariants afterwards
 """
 
 from __future__ import annotations
@@ -36,7 +36,17 @@ from lxml import etree
 
 import os
 
-WORK = Path(os.environ.get("BOOK_ROOT", str(Path(__file__).resolve().parent.parent)))
+def _book_root() -> Path:
+    env = os.environ.get("BOOK_ROOT")
+    if env:
+        return Path(env)
+    cwd = Path.cwd()
+    if (cwd / "src").is_dir():
+        return cwd
+    sys.exit("BOOK_ROOT is not set (export BOOK_ROOT=work/<slug>, or run from the book workspace)")
+
+
+WORK = _book_root()
 SRC = Path(os.environ.get("BOOK_PROTECTED_EPUB", str(WORK / "src" / "book.protected.epub")))
 OUT = Path(os.environ.get("BOOK_FLAT_EPUB", str(WORK / "src" / "book.flat.epub")))
 NS = "http://www.w3.org/1999/xhtml"
@@ -126,4 +136,25 @@ if __name__ == "__main__":
     ap.add_argument("--check", action="store_true")
     args, _ = ap.parse_known_args()
     SRC, OUT = Path(args.input), Path(args.output)
+    if args.check:
+        target = OUT if OUT.exists() else SRC
+        boxes = stamps = 0
+        with zipfile.ZipFile(target) as z:
+            for n in z.namelist():
+                if not n.endswith((".html", ".xhtml")):
+                    continue
+                root = etree.fromstring(z.read(n))
+                for el in root.iter():
+                    c = el.get("class") if isinstance(el.tag, str) else None
+                    if not c:
+                        continue
+                    if "versionbox" in c.split():
+                        boxes += 1
+                    if "versionstamp" in c.split():
+                        stamps += 1
+        print(f"check {target}: versionbox={boxes} versionstamp={stamps}")
+        if boxes:
+            print("FAIL: nested versionbox remains in output")
+            raise SystemExit(1)
+        raise SystemExit(0)
     raise SystemExit(main())

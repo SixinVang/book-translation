@@ -44,7 +44,6 @@ from dotenv import load_dotenv
 from lxml import etree
 
 ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT / '.env')
 _eng_env = Path(__file__).resolve().parents[3] / 'engine' / 'TranslateBooksWithLLMs' / '.env'
 if _eng_env.exists():
     load_dotenv(_eng_env)
@@ -58,7 +57,7 @@ MAX_TOKENS = int(os.getenv('AUDIT_MAX_TOKENS', '16000'))
 EFFORT = os.getenv('AUDIT_EFFORT', 'high')
 
 SYSTEM = '''You audit sentences of a Simplified Chinese technical book translated \
-from English (machine learning for trading).
+from English.
 
 For each numbered item you get the Chinese sentence, sometimes with the English \
 source and the reason a reviewer flagged it. Decide one of:

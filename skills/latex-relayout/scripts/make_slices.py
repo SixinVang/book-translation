@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -198,17 +199,24 @@ def annotate_math(el):
 
 def main():
     global MATH_MAP
-    mpath = ROOT / "math" / "map.json"
+    rm = ROOT / "math" / "reviewed_map.json"
+    mpath = rm if rm.exists() else ROOT / "math" / "map.json"
     MATH_MAP = json.loads(mpath.read_text()) if mpath.exists() else {}
     args = sys.argv[1:]
     only = None
     if len(args) == 2:
         only = (int(args[0]), int(args[1]))
     written = []
-    for i in range(1, 28):
+    chapters = sorted(
+        (int(m.group(1)), p) for p in SRC.glob("Chapter_*.xhtml")
+        if (m := re.match(r"Chapter_(\d+)\.xhtml$", p.name))
+    )
+    if not chapters:
+        chapters = [(i, SRC / f"Chapter_{i}.xhtml") for i in range(1, 28)]
+    for i, chap_path in chapters:
         if only and only[0] != i:
             continue
-        doc = E.Doc(SRC / f"Chapter_{i}.xhtml")
+        doc = E.Doc(chap_path)
         annotate_math(doc.body)
         (num, en, zh), rest = E.chapter_meta(doc)
         cdir = SLICES / f"ch{i:02d}"
@@ -244,6 +252,7 @@ def main():
     if set(tex) != set(sl):
         print("MISSING SLICE:", sorted(set(tex) - set(sl)))
         print("ORPHAN SLICE:", sorted(set(sl) - set(tex)))
+        sys.exit(1)
     empty = [f"{a}/{b}" for a, b, n in written if n < 200]
     print("suspiciously small slices:", empty)
 

@@ -38,8 +38,8 @@ import sys
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 
-UNITS = "tex/units"
-OEBPS = "build/epub/OEBPS"
+UNITS = os.environ.get("BOOK_UNITS", "tex/units")
+OEBPS = os.environ.get("BOOK_OEBPS", "build/epub/OEBPS")
 PDF_TEXT = os.path.join(os.environ.get("BOOK_TMP", "out/tmp"), "book.txt")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 CJK_WIDE_RE = re.compile(r"[\u4e00-\u9fff\uff0c\u3002\u3001\uff08\uff09\u201c\u201d\uff1a\uff1b\uff01\uff1f]")

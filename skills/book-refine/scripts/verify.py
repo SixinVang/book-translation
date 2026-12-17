@@ -10,7 +10,7 @@ Checks, per XHTML file:
   * the Chinese half is actually Chinese (CJK ratio on the translation side).
 
 Usage:
-    python src/verify.py src/lustre_manual.zh-bilingual.restored.epub
+    python3 skills/book-refine/scripts/verify.py src/lustre_manual.zh-bilingual.restored.epub
 """
 
 from __future__ import annotations
@@ -23,7 +23,17 @@ from pathlib import Path
 
 import os
 
-ROOT = Path(os.environ.get("BOOK_ROOT", str(Path(__file__).resolve().parent.parent)))
+def _book_root() -> Path:
+    env = os.environ.get("BOOK_ROOT")
+    if env:
+        return Path(env)
+    cwd = Path.cwd()
+    if (cwd / "src").is_dir():
+        return cwd
+    sys.exit("BOOK_ROOT is not set (export BOOK_ROOT=work/<slug>, or run from the book workspace)")
+
+
+ROOT = _book_root()
 SRC = Path(os.environ.get("BOOK_SRC_EPUB", str(ROOT / "src" / "book.src.epub")))
 PRE_RE = re.compile(r"<pre[^>]*>.*?</pre>", re.S)
 ROW_RE = re.compile(r"<tr\b")
@@ -38,13 +48,17 @@ def cjk_ratio(text: str) -> float:
 
 
 def main() -> int:
-    target = Path(sys.argv[1])
-    if len(sys.argv) > 2 and sys.argv[1] in ("--source", "-s"):
-        src_path = Path(sys.argv[2])
-        target = Path(sys.argv[3]) if len(sys.argv) > 3 else None
-        src = zipfile.ZipFile(src_path)
-    else:
-        src = zipfile.ZipFile(SRC)
+    args = sys.argv[1:]
+    src_path = SRC
+    target = None
+    if len(args) >= 2 and args[0] in ("--source", "-s"):
+        src_path = Path(args[1])
+        target = Path(args[2]) if len(args) >= 3 else None
+    elif args:
+        target = Path(args[0])
+    if target is None:
+        sys.exit("usage: verify.py <restored.epub> | verify.py --source <src.epub> <restored.epub>")
+    src = zipfile.ZipFile(src_path)
     out = zipfile.ZipFile(target)
     names = [n for n in src.namelist() if n.endswith((".html", ".xhtml"))]
     problems = []
@@ -71,9 +85,16 @@ def main() -> int:
         if rb < ra:
             problems.append(f"{name}: table rows {ra} -> {rb}")
         # Chinese half: bodies live in div.bilingual-translation
-        zhs = re.findall(r'<div class="bilingual-translation"[^>]*>(.*?)</div>', b, re.S)
+        try:
+            from lxml import etree as _et
+            troot = _et.fromstring(b.encode("utf-8"), _et.XMLParser(recover=True, huge_tree=True))
+            zhs = ["".join(el.itertext()) for el in troot.iter()
+                   if isinstance(el.tag, str) and "bilingual-translation" in (el.get("class") or "").split()]
+        except Exception:  # noqa: BLE001
+            zhs = [html.unescape(re.sub(r"<[^>]+>", " ", x))
+                   for x in re.findall(r'<div class="bilingual-translation"[^>]*>(.*?)</div>', b, re.S)]
         if zhs:
-            text = html.unescape(re.sub(r"<[^>]+>", " ", " ".join(zhs)))
+            text = " ".join(zhs)
             ratio = cjk_ratio(text)
             if ratio < 0.35:
                 worst.append((round(ratio, 2), name, text.strip()[:90]))

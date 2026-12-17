@@ -35,7 +35,6 @@ from dotenv import load_dotenv
 from lxml import etree
 
 ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT / '.env')
 _eng_env = Path(__file__).resolve().parents[3] / 'engine' / 'TranslateBooksWithLLMs' / '.env'
 if _eng_env.exists():
     load_dotenv(_eng_env)
@@ -53,7 +52,7 @@ ENDPOINT = os.getenv('TOC_ENDPOINT', 'https://api.deepseek.com')
 MAX_TOKENS = int(os.getenv('TOC_MAX_TOKENS', '16000'))
 
 SYSTEM = '''You translate the table-of-contents labels of an English technical book \
-about machine learning for trading into Simplified Chinese.
+into Simplified Chinese.
 
 Rules:
 - Translate every label. Keep section numbers ("17.3", "Chapter 5") as they are.

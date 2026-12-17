@@ -12,7 +12,7 @@ missing sentinel of a file from the source file's Nth missing element, in
 document order. Both paths are logged.
 
 Usage:
-    python src/restore.py -i translated.epub -o restored.epub
+    python3 skills/book-refine/scripts/restore.py -i translated.epub -o restored.epub
 """
 
 from __future__ import annotations
@@ -26,7 +26,17 @@ from pathlib import Path
 
 import os
 
-WORK = Path(os.environ.get("BOOK_ROOT", str(Path(__file__).resolve().parent.parent)))
+def _book_root() -> Path:
+    env = os.environ.get("BOOK_ROOT")
+    if env:
+        return Path(env)
+    cwd = Path.cwd()
+    if (cwd / "src").is_dir():
+        return cwd
+    sys.exit("BOOK_ROOT is not set (export BOOK_ROOT=work/<slug>, or run from the book workspace)")
+
+
+WORK = _book_root()
 CODEMAP = Path(os.environ.get("BOOK_CODEMAP", str(WORK / "src" / "codemap.json")))
 TOKEN_RE = re.compile(r"ZQ(?:CODE\d{4}|TERM\d{5})ZQ")
 

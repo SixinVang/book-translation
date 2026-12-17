@@ -38,7 +38,10 @@ def norm(s: str) -> str:
 def main():
     positions = [json.loads(l) for l in (MATH / "positions.jsonl").read_text().splitlines()]
     xrefs = [json.loads(l) for l in (MATH / "crossrefs.jsonl").read_text().splitlines()]
-    mapping = json.loads((MATH / "map.json").read_text())
+    mp = MATH / "reviewed_map.json"
+    if not mp.exists():
+        mp = MATH / "map.json"
+    mapping = json.loads(mp.read_text())
 
     # hand-verified equivalences: the formula survives, the rendering differs
     allow = {(a["img"], a["chapter"], a["section"]): a["reason"]

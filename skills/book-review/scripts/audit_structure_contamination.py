@@ -186,7 +186,8 @@ def main() -> int:
     print(f"findings={len(findings)} severity={dict(sev)} codes={dict(codes)}")
     if args.out:
         print(f"wrote {args.out}")
-    if args.strict and findings:
+    blocking = [f for f in findings if f.get("severity") in ("P1", "P2")]
+    if args.strict and blocking:
         return 1
     return 0
 

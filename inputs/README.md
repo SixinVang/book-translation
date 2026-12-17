@@ -1,7 +1,7 @@
 # inputs/
 
 把要翻译的书直接放在这个目录（**目前端到端支持 EPUB**；PDF/DOCX/MD 等格式留扩展位，
-见 `skills/latex-relayout/adapters/README.md`）。
+见 `conventions/FORMAT_ROUTING.md` 与各 skill 的 `pdf/SKILL.md`）。
 
 ```
 inputs/<Book>.epub                 # 书文件

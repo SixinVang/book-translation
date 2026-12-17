@@ -24,7 +24,9 @@ from pathlib import Path
 ALIGNED_RE = re.compile(r"\\begin\{aligned\*?\}(.*?)\\end\{aligned\*?\}", re.S)
 DISPLAY_RE = re.compile(
     r"\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}.*?\\end\{\1\}"
-    r"|\\\[(.*?)\\\]",
+    r"|\\\[(.*?)\\\]"
+    r"|\\begin\{center\}.*?\\end\{center\}"
+    r"|\\begin\{adjustbox\}.*?\\end\{adjustbox\}",
     re.S,
 )
 EQUIV_COMMA_RE = re.compile(r"\\equiv\s*,")
@@ -110,7 +112,8 @@ def main() -> int:
     skip_names = {"preamble.tex", "preamble_resolved.tex", "book.tex", "sample.tex"}
     if args.tex_dir:
         root = Path(args.tex_dir)
-        files = [root] if root.is_file() else sorted(root.glob("ch*/*.tex"))
+        files = [root] if root.is_file() else sorted(root.rglob("*.tex"))
+        files = [p for p in files if "tex.baseline" not in p.parts]
         for p in files:
             if p.name in skip_names:
                 continue

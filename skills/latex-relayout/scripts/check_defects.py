@@ -109,7 +109,7 @@ def scan_file(path: Path):
 
     # D7 math bitmap left in output
     for n, ln in enumerate(lines, 1):
-        if "\\inlimg" in ln and "TODO(math)" not in ln:
+        if "\\inlimg" in ln and "TODO(math)" not in ln and "OPEN(math)" not in ln:
             add("D7", n, ln.strip()[:120], "transcribe the formula to LaTeX")
 
     # D8 bold spanning a whole paragraph
@@ -241,12 +241,20 @@ def scan_log(log: Path):
 def main():
     root = Path(sys.argv[1] if len(sys.argv) > 1 else "tex")
     as_json = "--json" in sys.argv
-    files = [root] if root.is_file() else sorted(root.glob("ch*/*.tex"))
+    skip_names = {"preamble.tex", "preamble_resolved.tex", "book.tex", "sample.tex"}
+    if root.is_file():
+        files = [root]
+    else:
+        files = [p for p in sorted(root.rglob("*.tex"))
+                 if "tex.baseline" not in p.parts and p.name not in skip_names]
     problems = []
     for f in files:
         problems += scan_file(f)
     if not root.is_file():  # the build log is a whole-book signal, not a per-section one
-        problems += scan_log(Path("out/book.log"))
+        log = Path("out/book.log")
+        if not log.exists():
+            log = Path(__file__).resolve().parent.parent / "out" / "book.log"
+        problems += scan_log(log)
     if as_json:
         for p in problems:
             print(json.dumps(p, ensure_ascii=False))

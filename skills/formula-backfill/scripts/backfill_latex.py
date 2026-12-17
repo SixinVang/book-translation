@@ -25,9 +25,9 @@ def eligible(entry: dict) -> tuple[bool, str]:
     tex = (entry.get("tex") or "").strip()
     if rs in ("reject", "open"):
         return False, f"review_status={rs}"
-    if kind in ("open", "skip", "text"):
+    if kind in ("open", "skip"):
         return False, f"kind={kind}"
-    if kind not in ("inline", "display"):
+    if kind not in ("inline", "display", "text"):
         return False, f"unknown kind={kind!r}"
     if not tex:
         return False, "empty tex"
@@ -105,7 +105,11 @@ def main() -> int:
                 prefix = line[:mo.start()]
                 # inside an existing native equation / display delimiters: insert raw math
                 in_eq = ("\\begin{equation" in prefix) or ("\\[" in prefix and "\\]" not in prefix.split("\\[")[-1])
-                if kind == "display" and in_eq:
+                if kind == "text":
+                    rep = tex
+                elif kind == "display" and in_eq:
+                    rep = tex
+                elif kind == "display" and tex.lstrip().startswith(("\\begin{", "\\[", "$")):
                     rep = tex
                 elif kind == "display":
                     rep = ("\\begin{center}\\begin{adjustbox}{max width=\\linewidth}"
@@ -158,7 +162,7 @@ def main() -> int:
              f"- mode: {'dry-run' if args.dry_run else 'write'}",
              f"- map: {args.map}",
              f"- tex files scanned: {len(files)}",
-             f"- replacements: {total_replaced}",
+             f"- replaced: {total_replaced}",
              f"- files changed: {len(changed_files)}",
              f"- remaining \\inlimg: {total_left}",
              f"- unresolved images/entries: {len(unresolved)}", ""]

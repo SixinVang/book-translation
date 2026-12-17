@@ -21,15 +21,29 @@ def main() -> int:
     ap.add_argument("--results-dir", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--allow-open", action="store_true",
+                    help="with --strict: unresolved reject/open entries with evidence do not fail")
     args = ap.parse_args()
     math = Path(args.math_dir)
     rdir = Path(args.results_dir) if args.results_dir else math / "reviews"
     out = Path(args.out) if args.out else math / "reviewed_map.json"
 
-    inv_doc = json.loads((math / "inventory.json").read_text(encoding="utf-8"))
-    inv = {e["id"]: e for e in inv_doc["entries"]}
+    from split_review import load_inventory
+    inv = load_inventory(math / "inventory.json")
     base_path = math / "map.json"
     base = json.loads(base_path.read_text(encoding="utf-8")) if base_path.exists() else {}
+
+    # optional: validate result files against review_tasks/task_index.json (skip stale batches)
+    task_ids = {}
+    idx_path = math / "review_tasks" / "task_index.json"
+    if idx_path.exists():
+        try:
+            tidx = json.loads(idx_path.read_text(encoding="utf-8"))
+            task_ids = {t["task"]: set(t.get("ids") or []) for t in tidx.get("tasks", [])}
+        except Exception:  # noqa: BLE001
+            task_ids = {}
+    stale_results = []
+    stale_keys = []
 
     results = {}
     for rf in sorted(glob.glob(str(rdir / "result_*.json"))):
@@ -38,6 +52,13 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"ERROR parse {rf}: {exc}", file=sys.stderr)
             return 2
+        if task_ids:
+            tag = Path(rf).stem.split("_", 1)[-1]
+            allowed = task_ids.get(tag)
+            if allowed is None:
+                stale_results.append(Path(rf).name)
+                continue
+            stale_keys += [k for k in data if k not in allowed]
         for k, v in data.items():
             kk = k
             if kk not in inv:
@@ -47,12 +68,15 @@ def main() -> int:
                         break
             results.setdefault(kk, v)
 
+    if stale_keys:  # keep only keys that belong to this batch
+        results = {k: v for k, v in results.items() if k not in set(stale_keys)}
     missing = sorted(set(inv) - set(results))
     unknown = sorted(set(results) - set(inv))
     invalid = []
     fix_missing = []
     reviewed = {}
     counts = {"ok": 0, "fix": 0, "reject": 0, "open": 0}
+    kind_counts = {}
     for k in sorted(inv):
         b = base.get(k, {})
         r = results.get(k)
@@ -81,15 +105,24 @@ def main() -> int:
         if verdict in ("reject", "open"):
             entry["needs_rewrite"] = True
         reviewed[k] = entry
+        kind_counts[entry["kind"] or "(empty)"] = kind_counts.get(entry["kind"] or "(empty)", 0) + 1
 
     out.write_text(json.dumps(reviewed, indent=1, ensure_ascii=False), encoding="utf-8")
 
     lines = ["# Formula review report", "",
              f"- formulas in inventory: {len(inv)}",
+             f"- batches: {len(glob.glob(str(rdir / 'result_*.json')))} results"
+             + (f" (stale skipped: {len(stale_results)})" if stale_results else ""),
              f"- reviewed: {len(reviewed)}",
              f"- ok: {counts['ok']}  fix: {counts['fix']}  reject: {counts['reject']}  open: {counts['open']}",
+             f"- kind distribution: {dict(sorted(kind_counts.items()))}",
              f"- missing review: {len(missing)}  unknown: {len(unknown)}  "
              f"invalid: {len(invalid)}  fix-missing-tex: {len(fix_missing)}", ""]
+    if stale_results or stale_keys:
+        lines += ["## Stale results ignored", ""]
+        lines += [f"- stale result file: `{x}`" for x in stale_results[:100]]
+        lines += [f"- stale key: `{x}`" for x in sorted(set(stale_keys))[:100]]
+        lines += [""]
     if missing:
         lines += ["## Missing review", ""] + [f"- `{x}`" for x in missing[:200]] + [""]
     if unknown:
@@ -120,7 +153,8 @@ def main() -> int:
           f"unknown={len(unknown)}  invalid={len(invalid)}  fix_missing={len(fix_missing)}")
     print(f"wrote {out}")
     print(f"wrote {report}")
-    if args.strict and (missing or unknown or invalid or fix_missing or unresolved):
+    unresolved_blocking = [] if args.allow_open else unresolved
+    if args.strict and (missing or unknown or invalid or fix_missing or unresolved_blocking):
         return 1
     return 0
 
