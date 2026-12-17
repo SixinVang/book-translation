@@ -125,18 +125,25 @@ def main() -> int:
                     # flattened raw formula text inside an informalEquation container
                     # (text outside <math> and <mtext> that is not just an equation number)
                     texts = []
-                    for x in el.iter():
+                    def walk_no_math(x):
                         if not isinstance(x.tag, str):
-                            continue
+                            return
                         if local(x.tag) == "math":
-                            continue
+                            return
+                        if "equationNumber" in cls(x):
+                            return
                         if x.text and x.text.strip():
-                            # skip equationNumber spans
-                            if "equationNumber" in cls(x) or any("equationNumber" in cls(a) for a in x.iterancestors()):
-                                continue
                             texts.append(x.text.strip())
+                        for c in x:
+                            if isinstance(c.tag, str):
+                                walk_no_math(c)
+                            if c.tail and c.tail.strip():
+                                texts.append(c.tail.strip())
+                    for x in el:
+                        if isinstance(x.tag, str):
+                            walk_no_math(x)
                     raw = " ".join(texts)
-                    if len(raw) > 40 and ("=" in raw or "Σ" in raw or "Π" in raw or "∂" in raw):
+                    if len(raw) > 25 and ("=" in raw or "Σ" in raw or "Π" in raw or "∂" in raw):
                         add("F2", "P2", name, el.get("id"),
                             "flattened formula text left in informalEquation", raw)
                     continue
