@@ -39,6 +39,7 @@ Jane Street（23/14 页）三本书的实际运行；未达标即不得进入下
 | 公式 provenance | 公式缺失 0；交叉引用悬空 0（或有 `provenance_allow.json` 说明） |
 | 公式编号/去重 | 有编号公式用 LaTeX 原生 `equation` + `\tag{N.M}`（无 `(N.M)` 散文编号段落）；双语独立公式块只出现一次，含行内公式的散文仍双语 |
 | 公式排版规范 | 多行公式左对齐/居中 `aligned`（无行首 `&&` 右对齐模拟）；条件竖线 `\mid`；无游离花括号/`\equiv,`/`, \cap \ldots`；`lint_formula_style.py --strict` findings 0 或逐条 OPEN；`check_defects.py` D23/D24 0 |
+| 公式渲染视觉审查（按需） | 默认不主动启动；仅当普通检测结果不理想或用户要求时运行 `formula-visual-qa` 一轮：候选页渲染 + 尽可能多并行只读视觉 verifier，`merge_visual_qa.py --strict` 通过（missing 0、无 fix、无 P1/P2 open）或逐条 OPEN 记录 |
 | 构建 | `xelatex` exit 0；`^!` errors 0；`Missing character` 0；`Overfull` 低双位数且 ≤ 8pt（或逐条记录）；`book.toc` 多跑一遍 byte-identical |
 | 白字 | `scan_white_text.py` → 白字页 0 |
 | 字体 | `pdffonts` 无 `PingFangHK`；全部 emb=yes |

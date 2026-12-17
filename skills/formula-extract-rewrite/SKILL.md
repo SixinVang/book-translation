@@ -99,7 +99,7 @@ export BOOK_EPUB="$BOOK_ROOT/src/book.zh-bilingual.reviewed.clean.epub"   # 按�
 - `skip`：确认不是公式且无需回填（如装饰图，必须写原因）。
 `tex` 必须是**纯 LaTeX 数学内容**（不带 `$`/`\[`/`\]`）；`open`/`skip` 时可为空。
 
-- 并发调度：主 agent 按 `work/settings.yaml` 逐波启动，记录 `--done/--total --unit formula`（或复用 `bt.py set-stage` 的进度字段）；每波结束即可合并检查覆盖率。
+- 并发调度：主 agent 按 `work/settings.yaml` 逐波启动，**在预算内尽可能多并行**（批数/批大小按并发槽调整，用满 64/128 槽；不得串行省事），记录 `--done/--total --unit formula`（或复用 `bt.py set-stage` 的进度字段）；每波结束即可合并检查覆盖率。
 - 中断续跑：只重跑缺失/失败的 `part_NNN.json`，不重跑已完成的批次。
 
 ## 3. 合并与门禁

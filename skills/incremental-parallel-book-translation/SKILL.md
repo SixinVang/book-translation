@@ -127,11 +127,12 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
    ```
    产出 `math/inventory.json`、`math/images/`、`math/tasks/task_NNN.md|json`、contact sheets。
 2. **并行转写**：按批启动 worker subagents（每批一个，`templates/EXTRACTOR_BRIEF.md`，模型
-   `deepseek-flash`，波次 ≤ `max_subagents_per_book`，跨书遵守并发预算；subagent 只写自己的
+   `deepseek-flash`，在 `max_subagents_per_book` / `global_max_subagents` 预算内尽量铺满并行波次；subagent 只写自己的
    `math/parts/part_NNN.json`）。所有公式 id 覆盖后跑
    `merge_parts.py --math-dir $BOOK_ROOT/math --strict` → `math/map.json`。
 3. **并行审校**：`split_review.py --math-dir $BOOK_ROOT/math --batch-size 30` 切分，按批启动审校
-   subagent（`templates/REVIEWER_BRIEF.md`，只写 `math/reviews/result_NNN.json`），完成后
+   subagent（`templates/REVIEWER_BRIEF.md`，只写 `math/reviews/result_NNN.json`）；**按可用并发槽调整批大小，
+   尽量用满并发而不是串行**，完成后
    `merge_review.py --math-dir $BOOK_ROOT/math --strict` → `math/reviewed_map.json` +
    `math/review_report.md`。门禁：`missing 0`、`fix` 有 `corrected_tex`、`open/reject` 逐条记录。
 4. **与 translate 并行**：公式 subagent 占用独立的 subagent 并发槽，不要挤占 translate 的
@@ -150,7 +151,8 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
 1. 主 agent 在 rex pane 跑 `review_translation.py`（`--bilingual-epub`；`REVIEW_CONCURRENCY_DEEPSEEK=$N`；
    `--out work/<slug>/out/review`）；期间每 ≤30s 查日志/调用数，更新 `--done/--total --unit passage`。
 2. 派只读 **verifier/审计** subagents 跑专项 lane（`toc / figures / code / tables / untranslated / white-text / headings-formulas`，
-   用 `templates/AUDIT_BRIEF.md`）；每 lane 一个 subagent，先写报告再继续；记录 run_id。
+   用 `templates/AUDIT_BRIEF.md`）；按范围/维度切分并在预算内**尽可能多并行**（lane 大时拆子范围，用满并发槽），
+   先写报告再继续；记录 run_id。
    其中 **headings-formulas** 必跑：运行
    `skills/book-review/scripts/audit_structure_contamination.py --epub <final.epub> --strict`，检查
    标题被上一段尾句污染、MathML 中文泄漏、informalEquation 扁平公式文本、整章双语包裹（c004/c007/c010
@@ -196,11 +198,15 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
    （`templates/WORKER_BRIEF.md`），每波 ≤64（先数单元：`239=64/64/64/47`），用 `scripts/wave.js`
    （`globalConcurrencyLimit ≤ 128`）；每波后 **latex-builder** 跑 `gate.sh`（在 rex pane 里 `tail -f` 日志
    给用户看），gate 绿才下一波；worker 记录 `--done/--total --unit section`。
-5. Phase 3 核验与修复：`verify.js`（每章 3 个只读 reviewer）→ `build_fixlist.py` → `fix.js` 修复波 →
-   表格逐格审计（`table_audit.js`）。
+5. Phase 3 核验与修复：`verify.js`（每章 3 个只读 reviewer；按并发槽切分并尽量铺满并行，如 27×3 可放宽为更小单元，
+   只要预算允许）→ `build_fixlist.py` → `fix.js` 修复波 → 表格逐格审计（`table_audit.js`）。
 6. Phase 4 合并/终检：`latex-builder` 调 `final_check.sh`、`scan_white_text.py`、`overfull_by_section.py`、
    `pdf_outline.py`、`pdffonts`；构建门禁见 `QUALITY_GATES.md` 阶段 3；需要中文单语版时
    `make_zh_edition.py`（派生 `tex-zh/`，共享 units，不手改）。
+6.5 **可选公式渲染视觉审查（不主动启动）**：仅当普通检测结果不理想（`lint_formula_style.py` / D23–D24 /
+   `overfull_by_section.py` / 构建日志告警未清，或用户反馈某处公式看起来奇怪）时，才按
+   `skills/formula-visual-qa/SKILL.md` 执行一轮：`prepare_visual_qa.py` 渲染候选页 → 在并发预算内
+   **尽可能多并行**启动只读 visual verifier subagents → `merge_visual_qa.py --strict`；常规流程默认不启动。
 7. 全程：worker/verifier/planner **不跑 LaTeX、不改 preamble/book.tex**；只有 `latex-builder`（每书一个，
    flock）跑 xelatex；builder 输出 `out/build-summary.json` 与 `logs/build-passN.log`，回传紧凑摘要。
 8. 结束 `set-stage relayout done --done <节数> --total <节数> --unit section`。

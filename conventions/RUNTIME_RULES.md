@@ -29,6 +29,8 @@
 | 重试 | subagent 失败 ≤2 次；CLI 中断用 `--resume <job_id>` | 429 交给引擎退避/自动暂停策略 |
 
 - 阶段串行 per book：`intake → refine → review → relayout → deliver`。上一波 gate 绿才放下一波。
+- **检验类 skill 并行铺满**：`formula-review`、`formula-visual-qa`、`book-review` 审计/结构验证、`latex-relayout` 逐节核验等所有只读检验，必须在预算内**尽可能多地并行启动 subagent**（按最小合理任务单元切分并用满每书/全局并发上限，如 64/128；不得为省事串行执行或只派 1 个）。批大小按“批数 ≈ 可用并发槽”调整，波次不得留空。
+- **formula-visual-qa 默认不主动启动**：常规流程不自动触发；仅当普通检测结果不理想（lint/defect/overfull/构建告警/用户反馈可疑公式）或用户明确要求时，按 `skills/formula-visual-qa/SKILL.md` 执行一轮渲染视觉审查。
 - 主 agent 作为协调者：规划用只读 planner subagent、执行用 worker subagent、核验用只读 verifier subagent、构建用 `latex-builder` subagent，以实现主上下文与执行上下文解耦。主 agent 不把批量产物/长日志读进上下文，只读摘要与状态文件。
 - orchestrator 自身：`python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock` 检查是否已有实例（跑整轮时用 `run` 包住）；参数、进度写 `work/<slug>/state.json`，`progress.md` 由 `bin/bt.py` 渲染。
 

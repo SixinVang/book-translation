@@ -48,6 +48,11 @@ the checks that were added *after* a defect reached a page proof.
 4. **Parallelism:** 64 concurrent subagents is the baseline
    (`MAX_PARALLEL=64`). Honour an explicit user override. Count the units
    before you cut the waves: 60 per wave is *not* 64 concurrency.
+4.5 **Verification parallelism.** All verification/audit phases (section verifiers, per-table audit,
+   formula visual QA) must launch as many read-only subagents as the concurrency budget allows
+   (split ranges into minimal reasonable units; fill the per-book/global slots instead of running
+   one verifier serially). `formula-visual-qa` is **not** started proactively: run one round only
+   after ordinary gates are unsatisfactory or when the user asks.
 5. **No content may be lost.** Every heading, paragraph, list item, table row,
    figure and code block of the source must appear exactly once in the output.
    When in doubt, keep more, not less. A defect of the *source* (missing
@@ -209,10 +214,12 @@ rebuild → log summary. Never let a wave start before the previous gate is gree
 ### 3a. Verify
 
 `scripts/verify.js` with `args.chapters` → **three read-only reviewers per
-chapter** (27 × 3 = 81 concurrent), each with `templates/VERIFIER_BRIEF.md`.
-Sampling is allowed for prose, **not for counts**: paragraph pairs, list items,
-table rows, figures, formulas and callout bodies are counted mechanically; every
-`issues.md` claim is checked against the text; the detector is re-run.
+chapter** (27 × 3 = 81 concurrent baseline), each with `templates/VERIFIER_BRIEF.md`.
+Verification must launch as many read-only subagents as the concurrency budget allows
+(split chapter thirds further when the budget permits; never serialize). Sampling is allowed
+for prose, **not for counts**: paragraph pairs, list items, table rows, figures, formulas
+and callout bodies are counted mechanically; every `issues.md` claim is checked against the
+text; the detector is re-run.
 
 ### 3b. Fix
 
@@ -229,13 +236,23 @@ section that contains tables, every table compared cell-by-cell against the
 slice. On the real book it confirmed that the apparent "missing table content"
 was not missing data at all — see "Invisible text" under Traps.
 
+### 3d. Formula rendered-output visual QA (optional, NOT proactive)
+
+Run **only** when ordinary checks are unsatisfactory (formula lint findings / D23–D24 / overfull /
+build-log warnings unresolved, or the user reports a visually odd formula) or when the user asks.
+Use `skills/formula-visual-qa/SKILL.md`: `prepare_visual_qa.py` renders candidate PDF pages,
+then launch as many read-only visual-verifier subagents as the concurrency budget allows (one per
+batch, fill 64/128 slots), and gate with `merge_visual_qa.py --strict`. Do not auto-start it in
+routine relayout.
+
 ## Phase 4 — merge, gate, deliver
 
 `scripts/gate.sh` is the only build path (rex pane). It runs, in order:
 
 | step | script | must be |
 |---|---|---|
-| detector D1–D14 | `check_defects.py tex` | 0 in section files |
+| detector D1–D24 | `check_defects.py tex` | 0 in section files (incl. D23/D24 formula layout) |
+| formula style lint | `skills/formula-backfill/scripts/lint_formula_style.py --map ... --tex-dir ... --strict` | 0 findings |
 | provenance | `verify_provenance.py` | formulas missing 0; cross refs explained |
 | rebuild (1 pass) | `xelatex`, `timeout 1200` | exit 0, `grep -c '^!'` = 0 |
 | **invisible text** | `scan_white_text.py` | **0 pages** |

@@ -11,6 +11,9 @@
    - **任何单次 `sleep` 不得超过 30 秒**（轮询、退避、等待都算）。
    - **subagent 一律不开 rex pane**；主 agent 长命令（>30s）用 `rex split --focus=false
      --keep-open` 在右侧 tiled pane 运行。子代理只通过文件与最终输出回报。
+   - **所有检验类 skill 尽可能多并行 subagent**：formula-review、formula-visual-qa、book-review 审计/结构验证、
+     latex-relayout 核验等在并发预算（64/128）内按最小合理单元切分并铺满并发，不得串行省事。
+   - **formula-visual-qa 不主动启动**：仅当普通检测不理想或用户要求时，做一轮公式渲染视觉审查；常规流程默认跳过。
    - **LaTeX 构建只由 `latex-builder` 子代理执行**（或主 agent 明确代跑时在 rex pane 中带
      `timeout` 执行）；每本书同一时刻最多一个 builder；worker/verifier/planner 禁跑 LaTeX。
    - **`/tmp` 每本书专属目录**：`/tmp/book-translation/<slug>/`；在阶段/子进程前

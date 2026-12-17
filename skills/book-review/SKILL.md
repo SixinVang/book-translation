@@ -123,8 +123,7 @@ cd "$REPO/engine/TranslateBooksWithLLMs"
 
 ## 3. 只读专项审计 lane（subagents）
 
-按维度各派一个**只读** subagent（或按需拆成多 lane，64 并发以内；跨书总 subagent ≤128，经
-`conventions/RUNTIME_RULES.md` 预算）：
+按维度各派**只读** subagent，并在预算内**尽可能多并行**：lane 较大时拆成多个子范围（如按章/按 1/3 拆分），用满每书 64 / 跨书 128 并发槽，不得只串行跑 7 个 lane。
 `toc / figures / code / tables / untranslated / white-text / headings-formulas`
 （`white-text` 用 `scan_white_text.py` 扫 PDF；`headings-formulas` 用
 `skills/book-review/scripts/audit_structure_contamination.py --epub <final.epub> --strict`，检查
