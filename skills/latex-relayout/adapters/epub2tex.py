@@ -36,15 +36,17 @@ IMAGE_SCALE = 3  # upscale factor for tiny (inline math) images
 
 
 def ensure_extracted() -> Path:
+    import hashlib
+    sha = hashlib.sha256(EPUB.read_bytes()).hexdigest() if EPUB.exists() else ""
     marker = SRC / ".done"
-    if marker.exists():
+    if marker.exists() and marker.read_text().strip() == sha:
         return SRC
     if SRC.exists():
         shutil.rmtree(SRC)
     SRC.mkdir(parents=True)
     with zipfile.ZipFile(EPUB) as z:
         z.extractall(SRC)
-    marker.write_text("ok")
+    marker.write_text(sha)
     return SRC
 
 
