@@ -21,9 +21,11 @@
    - **密钥只在 `engine/TranslateBooksWithLLMs/.env`**，不进入对话/日志/命令行。
    - **不改源仓库** `/Users/shixinwang/workspace/TranslateBooksWithLLMs` 与三本既有书工程；
      本目录是独立落地。生成器 `skills/latex-relayout/adapters/*.py` 只做路径适配，不改翻译业务逻辑。
-3. `prepare-env` 的环境规则：Python 依赖用 `uv`（缺 uv 请用户自装）；MacTeX/TeX Live 只提示用户从官网
-   自装（不代装）；其余依赖用系统包管理器（macOS 用 `brew`，缺 brew 提醒用户手动安装）；
-   **执行任何命令前先征求用户许可**。
+3. 环境规则（`prepare-env`）：Python 依赖用 `uv`（缺 uv 请用户自装）；MacTeX/TeX Live 只提示用户从官网
+   自装（不代装）；其余依赖用系统包管理器（macOS 用 `brew`，缺 brew 提醒用户手动安装）。
+   **凡是在本机安装/删除/修改的命令（`uv venv`、`uv pip install`、`brew install`、复制 `.env`、字体抽取、
+   `rm` 等）必须先征求用户许可**；只读检查（`check_env.py`）无需许可。
+   其余 skill 的普通命令直接执行，**不需要逐条征求意见**；只有 `rm` 等危险/破坏性命令仍需先确认。
 4. 编排者每次运行按顺序：`prepare-env` → `pre-translation` →（所有书 YAML 已存在才继续）
    按书推进阶段 → 交付。`pre-translation` 若本次新建了 YAML，先让用户过目再启动翻译。
 5. 用户只需要过目并发控制（`work/settings.yaml` + `conventions/RUNTIME_RULES.md` §3）与

@@ -52,11 +52,12 @@ python3 bin/bt-lock.py test /tmp/book-translation/.orchestrator.lock && echo loc
 
 ### Step 1 — prepare-env（必须第一步）
 
-按 `skills/prepare-env/SKILL.md` 执行。**执行任何命令（包括只读检查脚本 `check_env.py`）之前先征求用户许可**。
+按 `skills/prepare-env/SKILL.md` 执行（只读检查脚本 `check_env.py` 直接运行，无需许可）。
 - 检查规则：Python 依赖用 `uv`（缺 uv 则请用户自行安装）；LaTeX 套装（MacTeX/TeX Live）只提示用户
   自行从官网安装；其余依赖用系统包管理器（macOS 用 brew；缺 brew 提醒用户手动安装）。
-- required 失败 → 列出缺失与建议动作，**逐条征得用户许可后才执行**，执行后复检；
-  用户拒绝则记录 `needs_user` 并停在本轮（不进入翻译）。
+- required 失败 → 列出缺失与建议动作，**安装/删除/修改本机的命令（uv/brew/复制 `.env`/字体抽取等）
+  逐条征得用户许可后才执行**，执行后复检；用户拒绝则记录 `needs_user` 并停在本轮（不进入翻译）。
+- 其余阶段（精翻/审校/重排/交付）的正常命令直接执行，无需逐条征求许可；仅 `rm` 等危险命令需先确认。
 - 通过 → 继续。
 
 ### Step 2 — pre-translation（必须第二步）
